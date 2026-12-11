@@ -1,0 +1,9 @@
+GLIDILLION V14 WEB – Veröffentlichung
+1. ZIP entpacken. GitHub-Konto auf https://github.com erstellen.
+2. https://github.com/new öffnen. Repository glidillion, Public, erstellen.
+3. Add file > Upload files. Alle Dateien aus dem entpackten Ordner hochladen (index.html muss direkt im Repository liegen). Commit changes.
+4. Settings > Pages > Build and deployment > Deploy from a branch > main > / (root) > Save.
+5. Nach der Veröffentlichung Visit site anklicken. Adresse: https://DEINNAME.github.io/glidillion/
+6. Chrome/Edge aktuell, WebGPU, ausreichend GPU-/Arbeitsspeicher, ca. 5 GB freier Speicher. Solo: Einzelspieler-Link. Multiplayer: Host lässt Lobby-Code leer, gibt Namen ein und teilt den angezeigten Code. Gäste öffnen dieselbe Website, geben Code und Namen ein. Host startet. Nur Host lädt KI. Tab offen halten.
+7. Updates: geänderte Dateien unter denselben Namen hochladen und committen. Modellcache bleibt normalerweise erhalten.
+Grenzen: öffentliche PeerJS-Signalisierung, kein eigener TURN-Relay; manche Netze verhindern P2P. Kein garantierter Reconnect. KI und Wikipedia brauchen initial bzw. für Faktenabruf Internet. Wikipedia-Abruf ist ergänzend, keine garantierte Faktenprüfung; Wikidata noch nicht implementiert. Keine API-Schlüssel. Live-Modell und echte Internetverbindung zwischen zwei Geräten hier nicht getestet. Spielzustandslogik mit simulierten KI-Antworten getestet. Keine öffentliche Veröffentlichung durch ChatGPT erfolgt.
