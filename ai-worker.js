@@ -1,1 +1,1 @@
-/* V17: deploy Glidillion-V17-Worker.txt separately on Cloudflare. */
+/* V18: deploy Glidillion-V18-Worker.txt separately on Cloudflare. */
