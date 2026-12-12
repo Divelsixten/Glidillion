@@ -1,8 +1,10 @@
 function singleQuestion(q,lang){
  if(typeof q!=='string')return false;q=q.trim().normalize('NFC');const en=lang==='en';
+ const openClass=en?/^Name\s+something(?=\s|,|\.)/i:/^Nenne\s+etwas(?=\s|,|\.)/i;
  const prefix=en?/^Name\s+(?:a|an|one)\s+/i:/^Nenne\s+(?:genau\s+)?ein(?:e|en)?\s+/i;
- if(!prefix.test(q)||/[!?;\n\r]/u.test(q)||/\b(?:jeweils|mindestens|höchstens|mehrere|sowie|zusätzlich|at least|at most|each|as well as|plus|and name|und nenne)\b/iu.test(q))return false;
- const body=q.replace(prefix,'').replace(/\.$/,'').trim();if(!body||/\b(?:nenne|name)\b/iu.test(body)||/\b(?:und|and|oder|or)\s+(?:ein(?:e|en|em|er|es)?|a|an|one)\b/iu.test(body))return false;
+ if(!(prefix.test(q)||openClass.test(q))||/[!?;\n\r]/u.test(q)||/\b(?:jeweils|mindestens|höchstens|mehrere|sowie|zusätzlich|at least|at most|each|as well as|plus|and name|und nenne)\b/iu.test(q))return false;
+ const open=openClass.test(q);const body=q.replace(open?openClass:prefix,'').replace(/\.$/,'').trim();if(!body||/\b(?:nenne|name)\b/iu.test(body)||/\b(?:und|and|oder|or)\s+(?:ein(?:e|en|em|er|es)?|a|an|one)\b/iu.test(body))return false;
+ if(open){return !/^(?:und|and|oder|or|,?\s*(?:nenne|name))\b/iu.test(body)&&!/\b(?:and|und|or|oder)\s+(?:something|etwas)\b/iu.test(body);}
  // Only the requested noun phrase: conjunctions inside a qualifier can be legitimate.
  const head=body.split(/\b(?:mit|aus|in|im|am|an|auf|bei|für|zwischen|über|unter|der|die|das|welch\w*|dessen|deren|von|ohne|with|from|in|on|at|for|between|that|which|whose|where|containing|having|made|used|without|of)\b/iu)[0].trim().replace(/,$/,'').trim();
  if(!head||/[,/:]|\b(?:und|and|oder|or|plus|Paar|Liste|Gruppe|pair|list|group)\b/iu.test(head))return false;

@@ -1,1 +1,1 @@
-/* V16.4: Cloudflare Worker is deployed separately using Glidillion-V16.4-Worker.txt. */
+/* V16.9: Cloudflare Worker separately deployed from Glidillion-V16.9-Worker.txt. */
