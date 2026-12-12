@@ -1,3 +1,5 @@
+V16.1: Webdateien und Cloudflare Worker gemeinsam aktualisieren. Neue Farben, PPI-Radar, dynamisches Höhenprofil, Wetter-Icon und strengere KI-Bewertung.
+
 GLIDILLION V16 — Web und Cloud Worker
 ====================================
 
