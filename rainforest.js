@@ -1,4 +1,4 @@
-/* V17.5: hand-designed stepped pixel shapes, world-space clearings, shared wind. No image assets. */
+/* V17.6: hand-designed stepped pixel shapes, world-space clearings, shared wind. No image assets. */
 const V17Wind=(()=>{
  const levels={clear:.16,cloudy:.29,overcast:.36,rain:.52,storm:.94,fog:.09,snow:.40};
  function strength(kind,t,world=0){const b=levels[kind]??.20;return Math.max(0,Math.min(1,b*(.78+.15*Math.sin(t*.53+world*.002)+.13*Math.sin(t*1.11+world*.0017))));}
@@ -64,25 +64,29 @@ const RF=(()=>{
  let sessionStart=null,volcano=false,volcanoAt=0;
  function reset(t=null){sessionStart=typeof reduce!=='undefined'&&reduce?0:t;volcano=Math.random()<.025;volcanoAt=0;}
  function flockInfo(t){const elapsed=Math.max(0,t-(sessionStart??t)),cycle=Math.floor(elapsed/67),start=cycle*67+(cycle===0?5:12)+rand(cycle+763)*7,age=elapsed-start;return {age,cycle,n:8+Math.floor(rand(cycle+92)*6)};}
- function flock(ground,travel,t,u){if(depth>1450||v16Scene.night>.78||v16Scene.kind==='storm')return;const {age,cycle,n}=flockInfo(t),duration=24;if(age<0||age>duration)return;const spread=17*u,margin=n*spread*.5+25*u,x=-margin+(W+2*margin)*age/duration,y=Math.min(H*.30,ground-H*.40)+Math.sin(cycle*2)*H*.025;for(let j=0;j<n;j++){const bx=x+(j-(n-1)/2)*spread+Math.sin(t*.8+j)*3*u,by=y+Math.sin(j*.89+cycle)*12*u+Math.sin(t*1.1+j*1.7)*2*u;if(bx<-30||bx>W+30||by<4||by>H*.53)continue;macaw(bx,by,.73*u,t,cycle*17+j);}}
+ function flock(ground,travel,t,u){if(depth>1450||v16Scene.night>.78||v16Scene.kind==='storm')return;const {age,cycle,n}=flockInfo(t),duration=24;if(age<0||age>duration)return;const spread=17*u,margin=n*spread*.5+25*u,x=W+margin-(W+2*margin)*age/duration,y=Math.min(H*.30,ground-H*.40)+Math.sin(cycle*2)*H*.025;for(let j=0;j<n;j++){const bx=x+(j-(n-1)/2)*spread+Math.sin(t*.8+j)*3*u,by=y+Math.sin(j*.89+cycle)*12*u+Math.sin(t*1.1+j*1.7)*2*u;if(bx<-30||bx>W+30||by<4||by>H*.53)continue;macaw(bx,by,.73*u,t,cycle*17+j);}}
  // Smooth world-space highland envelope. Shared by terrain and vegetation.
  const smooth=z=>{z=Math.max(0,Math.min(1,z));return z*z*(3-2*z);};
- function uplift(wx,step,u){let sum=0;for(let i=Math.floor(wx/step)-1;i<=Math.floor(wx/step)+1;i++){const center=(i+.63+(rand(i*13+37)-.5)*.20)*step;const z=Math.abs(wx-center)/(step*.51);sum=Math.max(sum,smooth(1-z)*(112+rand(i+71)*34)*u);}return sum;}
- function terrain(fn,d,c){const pts=[[-8,H+8]];for(let x=-8;x<=W+8;x+=3)pts.push([x,Math.round(fn(x+d))]);pts.push([W+8,H+8]);poly(pts,c);return fn;}
+ function fallCenter(i,step){return (i+.63+(rand(i*13+37)-.5)*.20)*step;}
+ function uplift(wx,step,u){let sum=0;for(let i=Math.floor(wx/step)-1;i<=Math.floor(wx/step)+1;i++){const center=fallCenter(i,step);const z=Math.abs(wx-center)/(step*.51);sum=Math.max(sum,smooth(1-z)*(112+rand(i+71)*34)*u);}return sum;}
+ function terrain(fn,d,c){const first=Math.floor((d-8)/3)*3,last=Math.ceil((d+W+8)/3)*3,pts=[[first-d,H+8]];for(let wx=first;wx<=last;wx+=3)pts.push([wx-d,Math.min(H+8,Math.round(fn(wx)))]);pts.push([last-d,H+8]);poly(pts,c);return fn;}
+ const ridgeSpeed=[.10,.24,.89];
+ function ridgeY(wx,k,ground,step,u){return ground+H*[.035,.135,.23][k]+H*[.065,.055,.038][k]*Math.sin(wx/(90*u)+k*2)-uplift(wx,step,u)*[.42,.76,.91][k];}
+ function nearestFallDistance(wx,step){const i=Math.floor(wx/step);return Math.min(...[i-1,i,i+1].map(j=>Math.abs(wx-fallCenter(j,step))));}
  function mountains(ground,travel,t,u){for(let k=0;k<2;k++){const dd=travel*[.055,.105][k],base=ground+H*[.01,.07][k],amp=H*[.38,.26][k];terrain(wx=>base-amp*(.46+.27*Math.sin(wx/(190*u)+3.1+k*2)+.16*Math.sin(wx/(74*u)+k*4)+.07*Math.sin(wx/(33*u)+k)),dd,['#86a8a3','#638f85'][k]);}
  if(!volcano||depth>900)return;if(!volcanoAt)volcanoAt=travel*.075+W*.85;const x=volcanoAt-travel*.075,y=ground+H*.025,h=H*.48,w=h*1.65;if(x+w<0||x-w>W)return;const P=(q,c)=>poly(q.map(([a,b])=>[x+a*w,y+b*h]),c);P([[-1,0],[-.78,-.13],[-.59,-.27],[-.42,-.47],[-.25,-.73],[-.12,-.91],[-.04,-1],[.08,-.98],[.19,-.81],[.35,-.57],[.53,-.33],[.77,-.14],[1,0]],'#64817c');P([[-.78,-.13],[-.59,-.27],[-.42,-.47],[-.25,-.73],[-.12,-.91],[-.04,-1],[.02,-.87],[-.13,-.64],[-.27,-.36],[-.48,-.14]],'#7f9991');P([[-.04,-1],[.08,-.98],[.13,-.90],[.03,-.94],[-.06,-.94]],'#435d59');if(v16Scene.kind!=='storm'){ctx.save();for(let j=0;j<5;j++){let f=(t*.11+j/5)%1;ctx.globalAlpha=.22*(1-f);rect(x+w*.02+f*w*.22,y-h-f*h*.18,9*u+f*10*u,3*u+f*4*u,'#c1d1cc');}ctx.restore();}}
  function draw(ground,travel,t){const u=H/340,d=travel*.89,step=1120*u,falls=[];if(sessionStart===null)reset(t);mountains(ground,travel,t,u);
   // Stable world positions and a single protected footprint used by all near vegetation.
-  for(let i=Math.floor((d-200*u)/step);i<=Math.ceil((d+W+200*u)/step);i++){const wx=(i+.63+(rand(i*13+37)-.5)*.20)*step;falls.push({x:wx-d,wx,i,half:125*u});}
+  for(let i=Math.floor((d-200*u)/step);i<=Math.ceil((d+W+200*u)/step);i++){const wx=fallCenter(i,step);falls.push({x:wx-d,wx,i,half:125*u});}
   const gap=(x,pad=0)=>falls.some(f=>Math.abs(f.x-x)<f.half+pad);
   // Distant forested ridges, muted continuous canopy layers; main plane moves faster.
-  for(let k=0;k<3;k++){const dd=travel*[.10,.24,.44][k],base=ground+H*[.035,.135,.23][k],surf=terrain(wx=>base+H*[.065,.055,.038][k]*Math.sin(wx/(90*u)+k*2)-uplift(wx+d-dd,step,u)*[.42,.76,.91][k],dd,['#759d96','#527e70','#3b6953'][k]);
+  for(let k=0;k<3;k++){const dd=travel*ridgeSpeed[k],surf=terrain(wx=>ridgeY(wx,k,ground,step,u),dd,['#759d96','#527e70','#3b6953'][k]);
    worldSlots(dd,(17+k*5)*u,241+k*31,(x,i,wx)=>{const typ=choose(rand(i*17+77+k*11)),h=(29+k*13)*u*(.8+rand(i+41)*.32)*Math.max(.53,heights[typ]);tree(typ,x,surf(wx)+4*u,h,h*widths[typ],i*47+k*791,t,k);});
    worldSlots(dd,(19+k*4)*u,801+k*23,(x,i,wx)=>{const h=(9+k*4+rand(i+7)*6)*u;bush(x,surf(wx)+8*u,h,h*1.75,i+k*91,t,k);});
   }
   // Plant the slopes as well as their skyline; otherwise the relief exposes a blank green wall.
-  for(let row=0;row<3;row++){worldSlots(d,(23+row*5)*u,934+row*83,(x,i,wx)=>{const lift=uplift(wx,step,u);if(lift<20*u)return;const y=ground+H*.23+H*.038*Math.sin((wx-d+travel*.44)/(90*u)+4)-lift*.91+(row+1)*lift*.23;const f=falls.find(f=>Math.abs(f.x-x)<65*u);if(f&&y>ground+H*.10)return;const h=(12+rand(i*23+row)*13)*u;tree(row===0?6:choose(rand(i+row*19)),x,y,h,h*.95,i*71+row*157,t,2);bush(x+8*u,y+4*u,h*.44,h*.8,i+row*91,t,2);});}
-  const basin=wx=>ground+H*.34+H*.022*Math.sin(wx/(120*u)+379);const nearLift=wx=>{const f=falls.reduce((a,b)=>Math.abs(a.wx-wx)<Math.abs(b.wx-wx)?a:b);return uplift(wx,step,u)*.72*smooth((Math.abs(wx-f.wx)-80*u)/(90*u));};const surf=terrain(wx=>basin(wx)-nearLift(wx),d,'#284c40');
+  for(let row=0;row<3;row++){worldSlots(d,(23+row*5)*u,934+row*83,(x,i,wx)=>{const lift=uplift(wx,step,u);if(lift<20*u)return;const y=ridgeY(wx,2,ground,step,u)+(row+1)*lift*.23;const f=falls.find(f=>Math.abs(f.x-x)<65*u);if(f&&y>ground+H*.10)return;const h=(12+rand(i*23+row)*13)*u;tree(row===0?6:choose(rand(i+row*19)),x,y,h,h*.95,i*71+row*157,t,2);bush(x+8*u,y+4*u,h*.44,h*.8,i+row*91,t,2);});}
+  const basin=wx=>ground+H*.34+H*.022*Math.sin(wx/(120*u)+379);const nearLift=wx=>uplift(wx,step,u)*.72*smooth((nearestFallDistance(wx,step)-80*u)/(90*u));const surf=terrain(wx=>basin(wx)-nearLift(wx),d,'#284c40');
   // Low continuous leafy masses behind the main trunks, not a flat empty floor.
   worldSlots(d,16*u,643,(x,i,wx)=>{const h=(20+rand(i+71)*14)*u,w=h*1.55;if(gap(x,w*.55))return;bush(x,surf(wx)+5*u,h,w,i*67+13,t,2);});
   // Main trees: spacing and varied heights produce an organic canopy, not piles of sprites.
@@ -92,8 +96,8 @@ const RF=(()=>{
   worldSlots(d,18*u,821,(x,i,wx)=>{const h=(17+rand(i+21)*15)*u,w=h*1.7;if(gap(x,w*.55))return;bush(x,fg(wx)+2*u,h,w,i*91,t,4);});
   worldSlots(d,49*u,691,(x,i,wx)=>{const h=(26+rand(i+5)*17)*u,w=h*.87;if(gap(x,w*.6))return;tree(rand(i+17)<.24?4:6,x,fg(wx),h,w,i*31,t,4);});
   // Draw formation on top of terrain, with pool below and reserved space to all sides.
-  for(const f of falls){if(f.x<-160*u||f.x>W+160*u)continue;const y=basin(f.wx)+2*u;waterfall(f.x,y,u,f.i,t);const v=Math.floor(rand(f.i+43)*3),sx=u*(v===1?1.18:1),sy=u*(v===0?1.13:v===2?.94:1);for(const [ox,oy,h,typ] of [[-142,-39,26,6],[-117,-61,31,1],[-91,-81,25,6],[-63,-101,26,5],[54,-106,21,6],[82,-91,29,1],[110,-69,27,5],[140,-44,26,6]]){tree(typ,f.x+ox*sx,y+oy*sy,h*u,h*u*.9,f.i*197+ox,t,3);}}
+  for(const f of falls){if(f.x<-245*u||f.x>W+245*u)continue;const y=basin(f.wx)+2*u;waterfall(f.x,y,u,f.i,t);const v=Math.floor(rand(f.i+43)*3),sx=u*(v===1?1.18:1),sy=u*(v===0?1.13:v===2?.94:1);for(const [ox,oy,h,typ] of [[-142,-39,26,6],[-117,-61,31,1],[-91,-81,25,6],[-63,-101,26,5],[54,-106,21,6],[82,-91,29,1],[110,-69,27,5],[140,-44,26,6]]){tree(typ,f.x+ox*sx,y+oy*sy,h*u,h*u*.9,f.i*197+ox,t,3);}}
   flock(ground,travel,t,u);if(depth<550&&v16Scene.night<.7){const xx=((W*.82+t*13*u-travel*.46)%(W+180*u)+W+180*u)%(W+180*u)-80*u,yy=ground-H*.10+Math.sin(t*1.7)*7*u;macaw(xx,yy,.78*u,t,7);toucan(((xx+W*.55)%(W+180*u)+W+180*u)%(W+180*u)-90*u,yy+H*.13,.72*u,t);for(let j=0;j<3;j++){const xx2=((W*.2+j*29*u+t*5*u-travel*.8)%(W+70*u)+W+70*u)%(W+70*u)-35*u,yy2=ground+H*.25+Math.sin(t*2+j)*6*u,fl=Math.abs(Math.sin(t*10+j));rect(xx2,yy2,1*u,2*u,'#372f38');rect(xx2-2*fl*u,yy2-1,Math.max(1,fl*2*u),2*u,'#64b6ca');rect(xx2+u,yy2-1,Math.max(1,fl*2*u),2*u,'#a2dae1');}}
  }
- return {draw,types,tree,waterfall,macaw,reset,flockInfo,uplift};
+ return {draw,types,tree,waterfall,macaw,reset,flockInfo,uplift,ridgeY,nearestFallDistance,fallCenter};
 })();
