@@ -1,4 +1,4 @@
-/* V17.4: hand-designed stepped pixel shapes, world-space clearings, shared wind. No image assets. */
+/* V17.5: hand-designed stepped pixel shapes, world-space clearings, shared wind. No image assets. */
 const V17Wind=(()=>{
  const levels={clear:.16,cloudy:.29,overcast:.36,rain:.52,storm:.94,fog:.09,snow:.40};
  function strength(kind,t,world=0){const b=levels[kind]??.20;return Math.max(0,Math.min(1,b*(.78+.15*Math.sin(t*.53+world*.002)+.13*Math.sin(t*1.11+world*.0017))));}
@@ -8,12 +8,12 @@ const V17Wind=(()=>{
 const RF=(()=>{
  const types=['emergent','canopy','layered','buttress','palm','vine','understory'];
  const weights=[8,30,15,10,5,12,20],heights=[1,.72,.63,.80,.50,.72,.29],widths=[.82,1.02,.86,.85,.80,1.0,.86];
- const palettes=[['#214b3b','#326347','#467b50','#669251','#594b38','#766044','#8d7853'],['#244d3b','#3b6948','#4c8050','#739957','#574b3b','#76654b','#92805c'],['#204b40','#2d644e','#437a57','#61935c','#504638','#6d5d46','#887655']];
+ const palettes=[['#214b3b','#326347','#467b50','#669251','#594b38','#766044','#8d7853'],['#244d3b','#3b6948','#4c8050','#739957','#574b3b','#76654b','#92805c'],['#204b40','#2d644e','#437a57','#61935c','#504638','#6d5d46','#887655'],['#284d35','#406b42','#54804a','#789654','#5b4e38','#796547','#917b54'],['#19483e','#30634e','#39765b','#578e68','#54483c','#6e604b','#8a7959'],['#304c35','#456840','#57794a','#819653','#594c3a','#786348','#907957'],['#214735','#305b3c','#3d6945','#5d864a','#554a37','#705e43','#87734e']];
  function choose(r){let n=r*100;for(let i=0;i<weights.length;i++){n-=weights[i];if(n<0)return i;}return 6;}
  function tint(c,layer){const f=[.57,.38,.19,0,0][layer]||0; if(!f)return c;const q=hexRGB(c),h=[126,164,153];return rgb(q.map((v,i)=>Math.round(v*(1-f)+h[i]*f)));}
  // Coordinates intentionally use stepped silhouettes on a small logical pixel grid.
  function tree(i,x,y,h,w,seed,t,layer=3){if(y-h>H||y<0||x+w*.65<0||x-w*.65>W)return;
-  const pal=palettes[Math.floor(rand(seed+19)*3)],dir=rand(seed+31)<.5?-1:1, sway=V17Wind.sway(v16Scene.kind,t,seed, i===4?8:4),lean=(rand(seed+81)-.5)*7;
+  const pal=palettes[Math.floor(rand(seed+19)*palettes.length)],dir=rand(seed+31)<.5?-1:1, sway=V17Wind.sway(v16Scene.kind,t,seed, i===4?8:4),lean=(rand(seed+81)-.5)*7;
   const point=(a,b,flex=1)=>[Math.round(x+(dir*(a+lean*(-b/100))+sway*Math.pow(Math.max(0,-b/100),2)*flex)*w/100),Math.round(y+b*h/100)];
   const P=(pts,c,f=1)=>poly(pts.map(([a,b])=>point(a,b,f)),tint(pal[c]||c,layer));
   const crown=(cx,cy,sx,sy)=>{const A=(pts,c)=>P(pts.map(([a,b])=>[cx+a*sx,cy+b*sy]),c);A([[-50,8],[-50,-4],[-42,-4],[-42,-13],[-28,-13],[-28,-21],[-7,-21],[-7,-25],[17,-25],[17,-19],[33,-19],[33,-11],[44,-11],[44,-2],[50,-2],[50,10],[38,10],[38,18],[17,18],[17,13],[-4,13],[-4,20],[-26,20],[-26,14],[-41,14],[-41,8]],0);A([[-42,-4],[-42,-13],[-28,-13],[-28,-21],[-7,-21],[-7,-25],[17,-25],[17,-19],[33,-19],[33,-11],[44,-11],[44,-2],[27,-2],[27,-8],[7,-8],[7,-3],[-13,-3],[-13,-9],[-28,-9],[-28,0],[-42,0]],2);A([[-28,-13],[-28,-21],[-7,-21],[-7,-25],[10,-25],[10,-17],[-6,-17],[-6,-13],[-17,-13],[-17,-8],[-28,-8]],3);A([[-35,8],[-23,8],[-23,4],[-8,4],[-8,9],[12,9],[12,15],[-5,15],[-5,20],[-26,20],[-26,14],[-35,14]],1);};
@@ -26,10 +26,13 @@ const RF=(()=>{
   if(i===0)crown(0,-82,1,.67);else if(i===1){crown(-12,-74,.77,.86);crown(13,-77,.73,.96);}else if(i===2){crown(1,-88,.55,.46);crown(-5,-68,.78,.49);crown(3,-48,1,.54);}else if(i===3)crown(0,-78,.88,.99);else if(i===5)crown(0,-75,1,1);else crown(0,-66,.91,1.25);
   if(i===5||((i===0||i===1)&&rand(seed+21)<.25)){for(let j=0;j<(i===5?4:2);j++){const a=(i===5?-32+j*21:-25+j*50),b=-61+rand(seed+j)*5,len=13+rand(seed+j*7+1)*22,wiggle=V17Wind.sway(v16Scene.kind,t+.25+j*.1,seed+j*13,5);P([[a,b],[a+2.4,b],[a+2.4,b+len*.36],[a+wiggle+4,b+len*.72],[a+wiggle+3,b+len],[a+wiggle,b+len],[a+wiggle+1,b+len*.72],[a,b+len*.36]],1);}}
  }
- function bush(x,y,h,w,seed,t,layer){const a=V17Wind.sway(v16Scene.kind,t,seed,3);const p=palettes[Math.floor(rand(seed)*3)];const P=(pts,c)=>poly(pts.map(([xx,yy])=>[x+(xx+a*(-yy/100))*w/100,y+yy*h/100]),tint(p[c],layer));P([[-50,0],[-50,-24],[-38,-24],[-38,-54],[-22,-54],[-22,-72],[-7,-72],[-7,-90],[12,-90],[12,-72],[28,-72],[28,-49],[42,-49],[42,-25],[50,-25],[50,0]],0);P([[-38,-24],[-38,-54],[-22,-54],[-22,-72],[-7,-72],[-7,-90],[12,-90],[12,-72],[28,-72],[28,-49],[9,-49],[9,-59],[-7,-59],[-7,-36],[-23,-36],[-23,-24]],2);}
+ function bush(x,y,h,w,seed,t,layer){const a=V17Wind.sway(v16Scene.kind,t,seed,3);const p=palettes[Math.floor(rand(seed)*palettes.length)];const P=(pts,c)=>poly(pts.map(([xx,yy])=>[x+(xx+a*(-yy/100))*w/100,y+yy*h/100]),tint(p[c],layer));P([[-50,0],[-50,-24],[-38,-24],[-38,-54],[-22,-54],[-22,-72],[-7,-72],[-7,-90],[12,-90],[12,-72],[28,-72],[28,-49],[42,-49],[42,-25],[50,-25],[50,0]],0);P([[-38,-24],[-38,-54],[-22,-54],[-22,-72],[-7,-72],[-7,-90],[12,-90],[12,-72],[28,-72],[28,-49],[9,-49],[9,-59],[-7,-59],[-7,-36],[-23,-36],[-23,-24]],2);}
  // Whole waterfall is one world-space formation. No independent random cliff/water positions.
  function waterfall(x,y,u,seed,t){const v=Math.floor(rand(seed+43)*3),sx=u*(v===1?1.18:1),sy=u*(v===0?1.13:v===2?.94:1),ww=v===0?9:v===1?23:15;
   const P=(pts,c)=>poly(pts.map(([a,b])=>[x+a*sx,y+b*sy]),c),R=(a,b,w,h,c)=>rect(x+a*sx,y+b*sy,w*sx,h*sy,c);
+  // The escarpment is the exposed face of a wider, forested ridge, not a free-standing rock.
+  P([[-172,8],[-172,-27],[-145,-27],[-145,-47],[-120,-47],[-120,-70],[-96,-70],[-96,-86],[-70,-86],[-70,-106],[-45,-106],[-45,-119],[-10,-119],[-10,-114],[27,-114],[27,-110],[59,-110],[59,-98],[85,-98],[85,-80],[111,-80],[111,-62],[139,-62],[139,-38],[165,-38],[165,8]],'#455b50');
+  P([[-172,-27],[-145,-27],[-145,-47],[-120,-47],[-120,-70],[-96,-70],[-96,-86],[-70,-86],[-70,-106],[-45,-106],[-45,-119],[-10,-119],[-10,-114],[27,-114],[27,-110],[59,-110],[59,-98],[85,-98],[85,-80],[111,-80],[111,-62],[139,-62],[139,-38],[165,-38],[165,-24],[136,-24],[136,-49],[106,-49],[106,-67],[80,-67],[80,-86],[55,-86],[55,-98],[26,-98],[26,-103],[-10,-103],[-10,-109],[-41,-109],[-41,-94],[-65,-94],[-65,-75],[-91,-75],[-91,-59],[-115,-59],[-115,-36],[-140,-36],[-140,-15],[-172,-15]],'#315e43');
   P([[-93,2],[-93,-22],[-77,-22],[-77,-40],[-63,-40],[-63,-65],[-47,-65],[-47,-88],[-30,-88],[-30,-105],[-12,-105],[-12,-114],[13,-114],[13,-107],[36,-107],[36,-93],[50,-93],[50,-72],[66,-72],[66,-47],[79,-47],[79,-23],[94,-23],[94,4]],'#455b50');
   P([[-58,0],[-58,-38],[-46,-38],[-46,-65],[-32,-65],[-32,-89],[-17,-89],[-17,-103],[17,-103],[17,-91],[31,-91],[31,-72],[42,-72],[42,-45],[55,-45],[55,0]],'#626b61');
   P([[-58,-38],[-46,-38],[-46,-65],[-32,-65],[-32,-89],[-17,-89],[-17,-103],[-8,-103],[-8,-88],[-25,-88],[-25,-60],[-39,-60],[-39,-30],[-58,-30]],'#818779');
@@ -46,33 +49,51 @@ const RF=(()=>{
   for(let j=0;j<8;j++){const f=(t*.39+j/8)%1;R(-45+rand(seed+j*5)*88,7+rand(seed+j*3)*10,5+f*9,1,j%2?'#a2cbd0':'#82b5c3');}
   ctx.save();for(let j=0;j<11;j++){const f=(j/11+t*.74)%1;ctx.globalAlpha=(1-f)*.8;R(px+(rand(seed+j*17)-.5)*(ww+f*17),-3-f*13,1.4,1.4,'#edf1e3');}ctx.restore();
  }
- function macaw(x,y,s,t,seed){const flap=Math.sin(t*9+seed*2.31),dy=flap*6*s,kind=((seed%3)+3)%3,red=kind===1?'#dca343':kind===2?'#4e9db4':'#bd4738',gold=kind===2?'#e3b253':'#e7b34f',blue=kind===2?'#337c9b':'#386e9f';
- poly([[x-2*s,y],[x-10*s,y+3*s],[x-6*s,y-1*s],[x-2*s,y-2*s]],blue);poly([[x-1*s,y-1*s],[x-6*s,y-5*s-dy],[x-10*s,y-4*s-dy],[x-5*s,y+1*s],[x+2*s,y+2*s]],blue);poly([[x-1*s,y-1*s],[x-6*s,y-5*s-dy],[x-4*s,y-3*s-dy],[x+2*s,y+1*s]],gold);poly([[x-2*s,y],[x-5*s,y+4*s+dy],[x-2*s,y+3*s+dy],[x+3*s,y+1*s]],blue);poly([[x-4*s,y-1*s],[x+1*s,y-3*s],[x+4*s,y-2*s],[x+5*s,y],[x+1*s,y+2*s],[x-4*s,y+1*s]],red);rect(x+3*s,y-2*s,s,s,'#f2dfb5');rect(x+5*s,y-1*s,s,s,'#293c38');}
+ function macaw(x,y,s,t,seed){const kind=((seed%3)+3)%3,pal=kind===1?['#bf8733','#e8bc46','#f3d677','#699b72','#245477','#3a82a6']:kind===2?['#245e65','#388e92','#78b5a4','#a6bd65','#245477','#3a82a6']:['#a52e29','#df5140','#f07850','#e8b849','#245477','#3a82a6'];
+ const phase=Math.floor(((t*7.5+seed*.37)%3+3)%3),P=(q,c)=>poly(q.map(([a,b])=>[x+(a-50)*s*.23,y+(b-36)*s*.23]),pal[c]||c);
+ P([[39,37],[31,37],[31,40],[24,40],[24,43],[17,43],[17,46],[9,46],[9,49],[4,49],[4,53],[19,53],[19,50],[28,50],[28,47],[36,47],[36,44],[45,44]],4);
+ P([[36,38],[29,38],[29,41],[22,41],[22,44],[16,44],[16,47],[28,47],[28,44],[36,44]],1);
+ P([[34,33],[44,33],[44,28],[59,28],[59,24],[71,24],[71,27],[81,27],[81,35],[85,35],[85,40],[75,40],[75,44],[61,44],[61,47],[45,47],[45,43],[34,43]],0);
+ if(phase===0){P([[43,34],[43,27],[38,27],[38,19],[34,19],[34,10],[29,10],[29,3],[35,3],[35,7],[43,7],[43,13],[50,13],[50,20],[58,20],[58,29],[66,29],[66,36],[54,40]],4);P([[35,7],[43,7],[43,13],[50,13],[50,20],[58,20],[58,29],[49,24],[43,18],[38,12]],5);P([[45,19],[51,19],[51,24],[58,24],[58,29],[65,35],[53,30],[45,30]],3);P([[51,27],[59,27],[59,30],[66,36],[54,36]],1);}
+ else if(phase===1){P([[63,32],[52,32],[52,28],[39,28],[39,24],[28,24],[28,22],[16,22],[16,25],[21,30],[31,34],[42,39],[55,42],[64,42]],4);P([[21,25],[28,25],[28,27],[39,27],[39,30],[52,34],[40,32],[30,29],[21,29]],5);P([[39,28],[52,28],[52,32],[63,38],[51,35],[39,35]],3);P([[52,32],[63,32],[63,38],[55,36]],1);}
+ else{P([[62,35],[49,35],[49,40],[43,40],[43,47],[37,47],[37,54],[30,64],[38,61],[46,54],[53,48],[61,42],[67,42]],4);P([[49,43],[57,43],[57,47],[50,54],[43,60],[35,63],[30,59],[37,51],[43,51]],5);P([[49,39],[62,39],[62,43],[56,48],[47,43]],3);P([[56,35],[67,35],[67,42],[57,42]],1);}
+ P([[61,25],[65,25],[65,20],[78,20],[78,22],[85,22],[85,28],[88,28],[88,36],[82,42],[73,38],[66,33],[61,33]],1);P([[65,23],[78,23],[78,25],[84,29],[73,27],[65,27]],2);P([[75,28],[84,28],[84,30],[89,36],[83,39],[75,39]],'#efdfbd');P([[79,29],[82,29],[82,32],[79,32]],'#172c32');P([[88,28],[94,28],[94,31],[97,36],[94,41],[90,35],[86,31]],'#394343');P([[88,28],[94,28],[97,34],[90,34]],'#80817a');P([[56,43],[67,43],[67,47],[61,49],[55,49]],2);
+ }
  function toucan(x,y,u,t){const f=Math.sin(t*7)*4*u;poly([[x-4*u,y],[x-8*u,y+3*u],[x-3*u,y+2*u]],'#172e30');poly([[x-3*u,y],[x-5*u,y-5*u-f],[x+1*u,y-2*u],[x+3*u,y+2*u]],'#223b3b');pixelOval(x,y,3*u,2*u,'#223033');rect(x+1*u,y-2*u,2*u,3*u,'#e9dfaa');poly([[x+3*u,y-2*u],[x+8*u,y-2*u],[x+9*u,y],[x+3*u,y+1*u]],'#e6a144');rect(x+8*u,y-1*u,1*u,1*u,'#303c32');}
  function monkey(x,y,u,t){const bob=Math.sin(t*2)*u*.5;pixelOval(x,y+bob,2*u,3*u,'#514331');pixelOval(x+u,y-3*u+bob,2*u,2*u,'#ad9470');rect(x+2*u,y-4*u+bob,u,u,'#433a2e');line([[x-u,y+u],[x-4*u,y+4*u],[x-4*u,y+7*u],[x-u,y+7*u]],'#6e5a3c',Math.max(1,u));line([[x+u,y],[x+4*u,y-3*u]],'#6b543a',Math.max(1,u));}
- function flock(ground,travel,t,u){if(depth>1400||v16Scene.night>.78||v16Scene.kind==='storm')return;const dist=travel*.21-t*6*u-210*u,step=1450*u;worldSlots(dist,step,597,(x,i)=>{if(rand(i+111)<.20)return;const n=7+Math.floor(rand(i+92)*9),y=ground-H*.37+Math.sin(i*2)*H*.05;for(let j=0;j<n;j++){const bx=x+(j-(n-1)/2)*12*u+Math.sin(t*.8+j)*3*u,by=y+Math.sin(j*.89+i)*9*u+Math.sin(t*1.1+j*1.7)*2*u;if(bx<-20||bx>W+20||by<4||by>H)continue;macaw(bx,by,.44*u,t,i*17+j);}});}
-
- function draw(ground,travel,t){const u=H/340,d=travel*.89,step=780*u,falls=[];
+ let sessionStart=null,volcano=false,volcanoAt=0;
+ function reset(t=null){sessionStart=typeof reduce!=='undefined'&&reduce?0:t;volcano=Math.random()<.025;volcanoAt=0;}
+ function flockInfo(t){const elapsed=Math.max(0,t-(sessionStart??t)),cycle=Math.floor(elapsed/67),start=cycle*67+(cycle===0?5:12)+rand(cycle+763)*7,age=elapsed-start;return {age,cycle,n:8+Math.floor(rand(cycle+92)*6)};}
+ function flock(ground,travel,t,u){if(depth>1450||v16Scene.night>.78||v16Scene.kind==='storm')return;const {age,cycle,n}=flockInfo(t),duration=24;if(age<0||age>duration)return;const spread=17*u,margin=n*spread*.5+25*u,x=-margin+(W+2*margin)*age/duration,y=Math.min(H*.30,ground-H*.40)+Math.sin(cycle*2)*H*.025;for(let j=0;j<n;j++){const bx=x+(j-(n-1)/2)*spread+Math.sin(t*.8+j)*3*u,by=y+Math.sin(j*.89+cycle)*12*u+Math.sin(t*1.1+j*1.7)*2*u;if(bx<-30||bx>W+30||by<4||by>H*.53)continue;macaw(bx,by,.73*u,t,cycle*17+j);}}
+ // Smooth world-space highland envelope. Shared by terrain and vegetation.
+ const smooth=z=>{z=Math.max(0,Math.min(1,z));return z*z*(3-2*z);};
+ function uplift(wx,step,u){let sum=0;for(let i=Math.floor(wx/step)-1;i<=Math.floor(wx/step)+1;i++){const center=(i+.63+(rand(i*13+37)-.5)*.20)*step;const z=Math.abs(wx-center)/(step*.51);sum=Math.max(sum,smooth(1-z)*(112+rand(i+71)*34)*u);}return sum;}
+ function terrain(fn,d,c){const pts=[[-8,H+8]];for(let x=-8;x<=W+8;x+=3)pts.push([x,Math.round(fn(x+d))]);pts.push([W+8,H+8]);poly(pts,c);return fn;}
+ function mountains(ground,travel,t,u){for(let k=0;k<2;k++){const dd=travel*[.055,.105][k],base=ground+H*[.01,.07][k],amp=H*[.38,.26][k];terrain(wx=>base-amp*(.46+.27*Math.sin(wx/(190*u)+3.1+k*2)+.16*Math.sin(wx/(74*u)+k*4)+.07*Math.sin(wx/(33*u)+k)),dd,['#86a8a3','#638f85'][k]);}
+ if(!volcano||depth>900)return;if(!volcanoAt)volcanoAt=travel*.075+W*.85;const x=volcanoAt-travel*.075,y=ground+H*.025,h=H*.48,w=h*1.65;if(x+w<0||x-w>W)return;const P=(q,c)=>poly(q.map(([a,b])=>[x+a*w,y+b*h]),c);P([[-1,0],[-.78,-.13],[-.59,-.27],[-.42,-.47],[-.25,-.73],[-.12,-.91],[-.04,-1],[.08,-.98],[.19,-.81],[.35,-.57],[.53,-.33],[.77,-.14],[1,0]],'#64817c');P([[-.78,-.13],[-.59,-.27],[-.42,-.47],[-.25,-.73],[-.12,-.91],[-.04,-1],[.02,-.87],[-.13,-.64],[-.27,-.36],[-.48,-.14]],'#7f9991');P([[-.04,-1],[.08,-.98],[.13,-.90],[.03,-.94],[-.06,-.94]],'#435d59');if(v16Scene.kind!=='storm'){ctx.save();for(let j=0;j<5;j++){let f=(t*.11+j/5)%1;ctx.globalAlpha=.22*(1-f);rect(x+w*.02+f*w*.22,y-h-f*h*.18,9*u+f*10*u,3*u+f*4*u,'#c1d1cc');}ctx.restore();}}
+ function draw(ground,travel,t){const u=H/340,d=travel*.89,step=1120*u,falls=[];if(sessionStart===null)reset(t);mountains(ground,travel,t,u);
   // Stable world positions and a single protected footprint used by all near vegetation.
-  for(let i=Math.floor((d-200*u)/step);i<=Math.ceil((d+W+200*u)/step);i++){const wx=(i+.63+(rand(i*13+37)-.5)*.20)*step;falls.push({x:wx-d,wx,i,half:112*u});}
+  for(let i=Math.floor((d-200*u)/step);i<=Math.ceil((d+W+200*u)/step);i++){const wx=(i+.63+(rand(i*13+37)-.5)*.20)*step;falls.push({x:wx-d,wx,i,half:125*u});}
   const gap=(x,pad=0)=>falls.some(f=>Math.abs(f.x-x)<f.half+pad);
   // Distant forested ridges, muted continuous canopy layers; main plane moves faster.
-  for(let k=0;k<3;k++){const dd=travel*[.10,.24,.44][k],base=ground+H*[.035,.135,.23][k],surf=v16Surface(base,dd,H*[.065,.055,.038][k],182+k*51,[.003,.005,.008][k],['#759d96','#527e70','#3b6953'][k]);
+  for(let k=0;k<3;k++){const dd=travel*[.10,.24,.44][k],base=ground+H*[.035,.135,.23][k],surf=terrain(wx=>base+H*[.065,.055,.038][k]*Math.sin(wx/(90*u)+k*2)-uplift(wx+d-dd,step,u)*[.42,.76,.91][k],dd,['#759d96','#527e70','#3b6953'][k]);
    worldSlots(dd,(17+k*5)*u,241+k*31,(x,i,wx)=>{const typ=choose(rand(i*17+77+k*11)),h=(29+k*13)*u*(.8+rand(i+41)*.32)*Math.max(.53,heights[typ]);tree(typ,x,surf(wx)+4*u,h,h*widths[typ],i*47+k*791,t,k);});
    worldSlots(dd,(19+k*4)*u,801+k*23,(x,i,wx)=>{const h=(9+k*4+rand(i+7)*6)*u;bush(x,surf(wx)+8*u,h,h*1.75,i+k*91,t,k);});
   }
-  const surf=v16Surface(ground+H*.34,d,H*.022,379,.006,'#284c40');
+  // Plant the slopes as well as their skyline; otherwise the relief exposes a blank green wall.
+  for(let row=0;row<3;row++){worldSlots(d,(23+row*5)*u,934+row*83,(x,i,wx)=>{const lift=uplift(wx,step,u);if(lift<20*u)return;const y=ground+H*.23+H*.038*Math.sin((wx-d+travel*.44)/(90*u)+4)-lift*.91+(row+1)*lift*.23;const f=falls.find(f=>Math.abs(f.x-x)<65*u);if(f&&y>ground+H*.10)return;const h=(12+rand(i*23+row)*13)*u;tree(row===0?6:choose(rand(i+row*19)),x,y,h,h*.95,i*71+row*157,t,2);bush(x+8*u,y+4*u,h*.44,h*.8,i+row*91,t,2);});}
+  const basin=wx=>ground+H*.34+H*.022*Math.sin(wx/(120*u)+379);const nearLift=wx=>{const f=falls.reduce((a,b)=>Math.abs(a.wx-wx)<Math.abs(b.wx-wx)?a:b);return uplift(wx,step,u)*.72*smooth((Math.abs(wx-f.wx)-80*u)/(90*u));};const surf=terrain(wx=>basin(wx)-nearLift(wx),d,'#284c40');
   // Low continuous leafy masses behind the main trunks, not a flat empty floor.
   worldSlots(d,16*u,643,(x,i,wx)=>{const h=(20+rand(i+71)*14)*u,w=h*1.55;if(gap(x,w*.55))return;bush(x,surf(wx)+5*u,h,w,i*67+13,t,2);});
   // Main trees: spacing and varied heights produce an organic canopy, not piles of sprites.
   worldSlots(d,35*u,512,(x,i,wx)=>{const typ=choose(rand(i*7+43)),h=(109+rand(i+17)*20)*u*heights[typ],w=h*widths[typ]*(.86+rand(i+11)*.19);if(gap(x,w*.56))return;const y=surf(wx)+2*u;tree(typ,x,y,h,w,i*61+29,t,3);if(typ===5&&rand(i+712)>.82&&v16Scene.night<.7)monkey(x+h*.09,y-h*.45,u*.7,t+i);});
   // Foreground is lower and intentionally sparse, leaving a visible waterfall/river corridor.
-  const fg=v16Surface(ground+H*.405,d,H*.013,801,.008,'#193d34');
+  const fg=terrain(wx=>ground+H*.405+H*.013*Math.sin(wx/(85*u)+801)-nearLift(wx)*.45,d,'#193d34');
   worldSlots(d,18*u,821,(x,i,wx)=>{const h=(17+rand(i+21)*15)*u,w=h*1.7;if(gap(x,w*.55))return;bush(x,fg(wx)+2*u,h,w,i*91,t,4);});
   worldSlots(d,49*u,691,(x,i,wx)=>{const h=(26+rand(i+5)*17)*u,w=h*.87;if(gap(x,w*.6))return;tree(rand(i+17)<.24?4:6,x,fg(wx),h,w,i*31,t,4);});
   // Draw formation on top of terrain, with pool below and reserved space to all sides.
-  for(const f of falls){if(f.x<-160*u||f.x>W+160*u)continue;waterfall(f.x,surf(f.wx)+2*u,u,f.i,t);}
+  for(const f of falls){if(f.x<-160*u||f.x>W+160*u)continue;const y=basin(f.wx)+2*u;waterfall(f.x,y,u,f.i,t);const v=Math.floor(rand(f.i+43)*3),sx=u*(v===1?1.18:1),sy=u*(v===0?1.13:v===2?.94:1);for(const [ox,oy,h,typ] of [[-142,-39,26,6],[-117,-61,31,1],[-91,-81,25,6],[-63,-101,26,5],[54,-106,21,6],[82,-91,29,1],[110,-69,27,5],[140,-44,26,6]]){tree(typ,f.x+ox*sx,y+oy*sy,h*u,h*u*.9,f.i*197+ox,t,3);}}
   flock(ground,travel,t,u);if(depth<550&&v16Scene.night<.7){const xx=((W*.82+t*13*u-travel*.46)%(W+180*u)+W+180*u)%(W+180*u)-80*u,yy=ground-H*.10+Math.sin(t*1.7)*7*u;macaw(xx,yy,.78*u,t,7);toucan(((xx+W*.55)%(W+180*u)+W+180*u)%(W+180*u)-90*u,yy+H*.13,.72*u,t);for(let j=0;j<3;j++){const xx2=((W*.2+j*29*u+t*5*u-travel*.8)%(W+70*u)+W+70*u)%(W+70*u)-35*u,yy2=ground+H*.25+Math.sin(t*2+j)*6*u,fl=Math.abs(Math.sin(t*10+j));rect(xx2,yy2,1*u,2*u,'#372f38');rect(xx2-2*fl*u,yy2-1,Math.max(1,fl*2*u),2*u,'#64b6ca');rect(xx2+u,yy2-1,Math.max(1,fl*2*u),2*u,'#a2dae1');}}
  }
- return {draw,types,tree,waterfall};
+ return {draw,types,tree,waterfall,macaw,reset,flockInfo,uplift};
 })();
