@@ -1,58 +1,31 @@
-GLIDILLION V15 – CLOUD EDITION
-================================
+GLIDILLION V15.1 — Browserprüfung und getrennte Spielmodi
 
-Installation (Update der bestehenden Website)
-1. Cloudflare Dashboard > Workers & Pages > glidillion-api > Settings.
-   Die Secrets GROQ_API_KEY, OPENROUTER_API_KEY, ZAI_API_KEY sowie das
-   Workers AI Binding AI sind bereits eingerichtet. GEMINI_API_KEY bleibt
-   ungenutzt. Workers Free und kostenlose Anbieter-Tarife beibehalten.
-2. Ein weiteres Secret GAME_ACCESS_CODE mit einem selbst gewählten,
-   zufälligen, mindestens 16 Zeichen langen Wert anlegen. Auf dem Mac kann
-   im Terminal `openssl rand -hex 16` einen 32-stelligen Code erzeugen.
-   Dieser Code ist ein Spiel-Zugangscode, KEIN API-Key. Nicht auf GitHub
-   hochladen. Nur mit Personen teilen, die das Spiel benutzen dürfen.
-3. In Cloudflare oben rechts Edit code öffnen, den kompletten Hello-World-Code
-   durch den Inhalt von Glidillion-V15-Worker.js ersetzen, Deploy klicken.
-   Den Worker-Code NICHT ins GitHub-Repository hochladen.
-4. https://glidillion-api.lalithahettipathira.workers.dev/health aufrufen.
-   Erwartet: JSON, version 15, ready true, konfigurierte Modelle.
-   Health zeigt Konfiguration, keine Live-Erreichbarkeit einzelner Modelle.
-5. Dieses Web-ZIP entpacken. Auf GitHub > Divelsixten/Glidillion > Add file >
-   Upload files. Alle Dateien aus dem Ordner selbst (nicht ZIP oder Ordner)
-   direkt in die Repository-Wurzel ziehen, Commit changes. Die Dateien
-   ersetzen V14. ai-worker.js ist absichtlich leerer Platzhalter.
-6. GitHub Pages Deployment im Actions-Tab prüfen, danach
-   https://divelsixten.github.io/Glidillion/ öffnen und hart neu laden
-   (Chrome am Mac: Cmd+Shift+R). Das Hauptmenü muss V15 CLOUD EDITION zeigen.
-7. Ein 1-Runden-Solospiel starten, Zugangscode eingeben, Frage beantworten.
-   Der Browser zeigt unten den zuletzt erfolgreich verwendeten KI-Anbieter.
-8. Online: Host erstellt Lobby (Zugangscode nötig), Gast tritt mit Lobby-Code
-   bei (kein Spiel-Zugangscode oder API-Key nötig). Beide Browser offen halten.
-   PeerJS-Signalisierung und direkte WebRTC-Verbindung müssen verfügbar sein.
+1. Cloudflare Dashboard > Turnstile > Add widget.
+   Name: Glidillion. Hostname: divelsixten.github.io (ohne https und Pfad).
+   Widget mode: Managed. Kein Pre-clearance erforderlich.
+2. Im Worker glidillion-api unter Settings > Variables and Secrets:
+   TURNSTILE_SITE_KEY als Text (öffentlicher Site key des Widgets).
+   TURNSTILE_SECRET als Secret (privater Secret key des Widgets).
+   Beide in Production speichern. Alle bisherigen API-Keys und AI Binding behalten.
+3. Den gesamten Inhalt von Glidillion-V15.1-Worker.txt im Worker unter Edit code
+   einfügen und deployen. Die alte GAME_ACCESS_CODE-Variable wird nicht mehr genutzt.
+4. https://glidillion-api.lalithahettipathira.workers.dev/health prüfen:
+   version: "15.1", ready: true, auth: "turnstile".
+5. Die Dateien aus diesem ZIP direkt ins bestehende GitHub-Repository hochladen,
+   ohne ZIP und ohne zusätzlichen Ordner. Commit changes. Alternativ nur die drei
+   geänderten Dateien index.html, solo.html und ai.js ersetzen.
+6. Nach GitHub-Deployment die Spielseite mit Cmd+Shift+R neu laden.
+   https://divelsixten.github.io/Glidillion/
 
-KI-Rotation: Groq GPT-OSS 120B > Groq GPT-OSS 20B > Z.AI GLM-4.7-Flash >
-Cloudflare Workers AI Llama 3.3 70B > OpenRouter free router.
-Es gibt keine feste Fragen- oder Antwortdatenbank und keinen Modelldownload.
-Der Worker liefert bei 429, Ausfall oder ungültigem JSON automatisch den
-nächsten verfügbaren Kandidaten. Groq wechselt auch bei <=10 verbleibenden
-Tagesanfragen laut Anbieter-Header. Die lokalen 90/45-Anfragen-Grenzen und
-Rate-Limits sind nur best effort pro Worker-Isolate, keine globalen Zähler.
-Wenn alle Anbieter ausfallen, zeigt das Spiel eine Fehlermeldung / Retry an.
-Kein automatischer Wechsel auf bezahlte OpenRouter/Z.AI-Modelle. Die Tarife
-und Modellverfügbarkeit können sich ändern. Niemals Paid-Pläne aktivieren,
-wenn keine Kosten entstehen sollen. Gemini ist aus rechtlichen Gründen aus.
+Kein Spiel-Zugangscode mehr. Beim ersten Start und nach Ablauf der Sitzung
+(2 Stunden) führt der Browser eine Cloudflare-Prüfung durch; ggf. erscheint
+ eine Checkbox. Online-Gäste brauchen keine KI-Sitzung, nur der Host.
+Singleplayer: genau 1 Spieler. Lokaler Multiplayer: 2–4 Spieler.
+Alle KI-Anbieter bleiben wie in V15 konfiguriert, Gemini bleibt deaktiviert.
 
-Datenschutz und Sicherheit: KI erhält Fragen, Themen und Antworten, keine
-Spielernamen. Eingaben nicht für persönliche oder vertrauliche Daten nutzen.
-Der Worker ist nur für die GitHub-Origin per CORS freigegeben und erfordert
-zusätzlich den privaten Spiel-Zugangscode. Ein geteilter Code ermöglicht
-auch API-Nutzung ausserhalb des Spiels; bei Missbrauch Code rotieren.
-Ein optionaler Cloudflare Rate-Limit-Binding GAME_LIMIT kann zusätzlich
-konfiguriert werden; ohne Binding bleiben nur lokale Best-effort-Limits.
-Für einen wirklich offenen öffentlichen Betrieb ist ein stärkerer globaler
-Missbrauchsschutz (z.B. Durable Object / Turnstile) erforderlich.
-
-Tests: Worker-Logik mit simulierten Anbieterantworten; Browser-Solo, lokaler
-Multiplayer, Host mit simuliertem Online-Gast; 17 Biome/100 Themen; keine
-JS-Fehler in diesen Tests. Keine echten Anbieteranfragen, kein tatsächliches
-Cloudflare-Deployment, keine echte Internet-WebRTC-Verbindung getestet.
+Tests: simulierte Browserprüfung und KI, Solo und lokaler Multiplayer;
+Worker-Sitzung, Token-Ablehnung und KI-Anbieterwechsel. Live-Turnstile,
+produktive APIs und echter Internet-Multiplayer noch nicht getestet.
+Schutz: signierte IP-gebundene Sitzung, bestehende Rate Limits pro Worker-Isolate.
+Kein hartes globales Tageslimit; öffentliche Spieler teilen das API-Kontingent.
+Turnstile reduziert automatisierten Missbrauch, verhindert ihn nicht vollständig.
