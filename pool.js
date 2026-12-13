@@ -56,3 +56,26 @@ window.W19=(()=>{
 })();
 
 fetch('https://glidillion-api.lalithahettipathira.workers.dev/features',{cache:'no-store'}).then(r=>r.json()).then(x=>{if(x.topicsEnabled===true)document.documentElement.classList.add('topics195')}).catch(()=>{});
+
+window.judgeRound196=async(category,entries,lang)=>{
+ const answers=entries.map(e=>e.answer).filter(Boolean);
+ let results=[];
+ if(answers.length){
+  const auth=await ensureGameSession();
+  const r=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify({action:'rarity197',category,answers,lang}),signal:AbortSignal.timeout(52000)});
+  const data=await r.json();
+  if(!r.ok)throw Error(data.error||'NVIDIA');
+  results=data.results;
+  if(!Array.isArray(results)||results.length!==answers.length||!results.every(v=>v&&typeof v.valid==='boolean'&&Number.isInteger(v.score)&&v.score<=100&&v.score>=0&&v.score%5===0))throw Error('Invalid batch')
+ }
+ let i=0;
+ return entries.map(e=>e.answer?results[i++]:{valid:false,score:0,comment:e.reason==='skip'?'Übersprungen.':'Zeit abgelaufen.'})
+};
+
+window.checkAnswer197=async(category,answer,lang)=>{
+ const auth=await ensureGameSession();
+ const r=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify({action:'check197',category,answer,lang}),signal:AbortSignal.timeout(32000)});
+ const v=await r.json();
+ if(!r.ok||typeof v.valid!=='boolean')throw Error(v.error||'NVIDIA');
+ return v
+};
