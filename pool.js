@@ -32,7 +32,13 @@ window.W19=(()=>{
   const en=window.gameLanguage?.()==='en';
   const status=document.createElement('span'),good=document.createElement('button'),bad=document.createElement('button'),why=document.createElement('select');
   status.textContent=en?'Question?':'Frage bewerten';
-  for(const [b,t] of [[good,'👍'],[bad,'👎']]){b.type='button';b.textContent=t}
+  for(const b of [good,bad]){
+   b.type='button';b.title=b===good?(en?'Good question':'Gute Frage'):(en?'Poor question':'Schlechte Frage');
+   b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed','false');
+   b.style.setProperty('--ink',b===good?'#64ffbd':'#ff628a');
+   b.innerHTML='<svg width="22" height="22" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor"><path d="M1 7h3v8H1zM5 7h1V5h1V3h1V1h3v4h-1v1h5v4h-1v3h-1v2H5z"/><path fill="#081b31" d="M12 8h3v1h-3zM12 11h2v1h-2zM2 13h1v1H2z"/></svg>';
+   if(b===bad)b.firstChild.style.transform='rotate(180deg)'
+  }
   const labels=en?['Optional reason','Too easy','Too difficult','Too narrow','Repetitive','Unclear','Factually wrong','Scoring error']:['Grund (optional)','Zu einfach','Zu schwierig','Zu spezifisch','Repetitiv','Unklar','Sachfehler','Bewertungsfehler'];
   ['','easy','hard','narrow','repeat','unclear','fact','scoring'].forEach((v,i)=>why.add(new Option(labels[i],v)));
   why.hidden=true;why.style.display="none";box.append(status,good,bad,why);
@@ -48,3 +54,5 @@ window.W19=(()=>{
  return {profile,draw,record,vote,feedback}
 
 })();
+
+fetch('https://glidillion-api.lalithahettipathira.workers.dev/features',{cache:'no-store'}).then(r=>r.json()).then(x=>{if(x.topicsEnabled===true)document.documentElement.classList.add('topics195')}).catch(()=>{});
