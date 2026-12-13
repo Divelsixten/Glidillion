@@ -1,4 +1,4 @@
-/* GLIDILLION V16 — Zurich reference weather, scene lighting and flight profile. */
+/* 1 IN A WINDILLION V16 — Zurich reference weather, scene lighting and flight profile. */
 (()=>{
  const kinds=['clear','cloudy','overcast','rain','storm','fog','snow'];
  const labels={de:['Klar','Teilweise bewölkt','Bedeckt','Regen','Gewitter','Nebel','Schnee'],en:['Clear','Partly cloudy','Overcast','Rain','Thunderstorm','Fog','Snow']};
