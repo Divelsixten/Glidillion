@@ -1,13 +1,13 @@
 <div align="center">
-  <a href="https://divelsixten.github.io/Glidillion/">
+  <a href="https://divelsixten.github.io/Windillion/">
     <img src="assets/windillion.gif" width="100%" alt="1 in a Windillion — Rare answers take you higher. A LAK-12 glides over a pine forest at sunset.">
   </a>
 
   <p><strong>25 seconds &nbsp; · &nbsp; One answer &nbsp; · &nbsp; 32,000 metres to the ceiling</strong></p>
 
-  <a href="https://divelsixten.github.io/Glidillion/solo.html?mode=solo"><strong>Fly solo ↗</strong></a> &nbsp; / &nbsp;
-  <a href="https://divelsixten.github.io/Glidillion/solo.html?mode=local"><strong>Share a screen ↗</strong></a> &nbsp; / &nbsp;
-  <a href="https://divelsixten.github.io/Glidillion/"><strong>Play online ↗</strong></a>
+  <a href="https://divelsixten.github.io/Windillion/solo.html?mode=solo"><strong>Fly solo ↗</strong></a> &nbsp; / &nbsp;
+  <a href="https://divelsixten.github.io/Windillion/solo.html?mode=local"><strong>Share a screen ↗</strong></a> &nbsp; / &nbsp;
+  <a href="https://divelsixten.github.io/Windillion/"><strong>Play online ↗</strong></a>
 </div>
 
 ## Take a practice flight
@@ -73,5 +73,5 @@ The rarity mechanic was inspired by <em>Pointless</em> and <em>1 in a Krillion</
 
 <div align="center">
   <strong>Still thinking about that hinge?</strong><br>
-  <a href="https://divelsixten.github.io/Glidillion/"><strong>Start your flight ↗</strong></a>
+  <a href="https://divelsixten.github.io/Windillion/"><strong>Start your flight ↗</strong></a>
 </div>
