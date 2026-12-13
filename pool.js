@@ -18,8 +18,33 @@ window.W19=(()=>{
   return questions.map(q=>({...q,room}))
  }
  function record(q,players,result,seconds){
-  const body={action:result?'result':'shown',players,room:q.room,q:q.id,score:result?.score,seconds,answer:result?.corrected_answer||result?.answer};
+  const body={action:result?'result':'shown',players,room:q.room,q:q.id,score:result?.score,attempts:result?.attempts,skipped:result?.reason==="skip",seconds,answer:result?.corrected_answer||result?.answer};
   send(body).catch(()=>setTimeout(()=>send(body).catch(e=>console.warn('Windillion Verlauf',e.message)),3500))
  }
- return {profile,draw,record}
+  async function vote(q,uid,vote,reason){
+  const body={action:'vote',room:q.room,q:q.id,players:[uid],vote,reason};
+  try{return await send(body)}catch{await new Promise(r=>setTimeout(r,1100));return send(body)}
+ }
+ function feedback(q,uid,hide,remote){
+  const box=document.getElementById('vote'),key=q.room+':'+q.id+uid;
+  if(box.dataset.key===key)return;
+  box.dataset.key=key;box.replaceChildren();if(hide)return;
+  const en=window.gameLanguage?.()==='en';
+  const status=document.createElement('span'),good=document.createElement('button'),bad=document.createElement('button'),why=document.createElement('select');
+  status.textContent=en?'Question?':'Frage bewerten';
+  for(const [b,t] of [[good,'👍'],[bad,'👎']]){b.type='button';b.textContent=t}
+  const labels=en?['Optional reason','Too easy','Too difficult','Too narrow','Repetitive','Unclear','Factually wrong','Scoring error']:['Grund (optional)','Zu einfach','Zu schwierig','Zu spezifisch','Repetitiv','Unklar','Sachfehler','Bewertungsfehler'];
+  ['','easy','hard','narrow','repeat','unclear','fact','scoring'].forEach((v,i)=>why.add(new Option(labels[i],v)));
+  why.hidden=true;why.style.display="none";box.append(status,good,bad,why);
+  async function save(value,reason=''){
+   good.disabled=bad.disabled=why.disabled=true;
+   try{await (remote?remote(value,reason):vote(q,uid,value,reason));status.textContent=en?'Thanks!':'Danke!';
+   good.setAttribute('aria-pressed',value===1);bad.setAttribute('aria-pressed',value===-1);why.hidden=value===1;why.style.display=value===1?"none":"inline-block";why.value=reason}
+   catch{status.textContent=en?'Retry':'Erneut versuchen'}
+   finally{good.disabled=bad.disabled=why.disabled=false}
+  }
+  good.onclick=()=>save(1);bad.onclick=()=>save(-1);why.onchange=()=>save(-1,why.value)
+ }
+ return {profile,draw,record,vote,feedback}
+
 })();
