@@ -2,7 +2,7 @@ const rarityColors=['#657080','#C5D2DE','#50F5B0','#57B9FF','#FF4055','#A58AFF',
 function rarityHUD(value){
  const el=document.getElementById('total');
  el.previousElementSibling.textContent=window.gameLanguage?.()==='en'?'RARITY':'SELTENHEIT';
- el.textContent=value==null?'—':value+'/100';
+ el.textContent=value==null?'–/100':value+'/100';
  el.style.color=value==null?'#bacddd':toneMeta(value)[1];
 }
 /* V16 pixel landscape profiles. World coordinates are continuous; near planes move faster. */
@@ -170,3 +170,14 @@ function v184Micro(now,dt,still){if(still)return 0;if(now>=v184Next){v184Target=
 
 function v18611Sky(s,t){const day=s.day,cover=s.cover,high=ease(depth/19000),warm=Math.max(s.dawn,s.dusk)*s.warm,top=mix(mix(s.top,[8,43,99],day*(1-cover)*(.33*(1-high))),[28,44,70],cover*.34*(1-high)),low=mix(s.low,[218,239,249],day*(1-cover)*(.23*(1-warm)*(1-high)));const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,rgb(top));g.addColorStop(.48,rgb(mix(top,low,.36)));g.addColorStop(1,rgb(low));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);const e=V16env.state(),solar=clamp((e.minute-e.rise)/Math.max(1,e.set-e.rise)),cx=W*(.43+.14*solar),cy=H*(.48-.92*Math.sin(solar*Math.PI));if(day>.02&&high<.98){const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,Math.max(W,H)*.73);glow.addColorStop(0,`rgba(${warm>.2?'255,174,106':'236,248,255'},${day*(1-cover*.8)*(.16+warm*.21)*(1-high)})`);glow.addColorStop(1,'rgba(230,240,255,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);}if(s.kind==='storm'){const storm=ctx.createRadialGradient(W*.15,H*.12,0,W*.15,H*.12,W*.9);storm.addColorStop(0,'rgba(7,14,31,.38)');storm.addColorStop(1,'rgba(7,14,31,0)');ctx.fillStyle=storm;ctx.fillRect(0,0,W,H);}}
 function v18611Fog(s,ground,t){const fade=1-ease(depth/2300);if(fade<.003)return;const color=mix([173,196,207],[77,96,120],s.night*.75).join(',');const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgba(${color},0)`);g.addColorStop(.30,`rgba(${color},${.09*fade})`);g.addColorStop(.70,`rgba(${color},${.53*fade})`);g.addColorStop(1,`rgba(${color},${.62*fade})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);for(let j=0;j<3;j++){const x=((W*(.2+j*.43)-t*4)% (W*1.8)+W*1.8)%(W*1.8)-W*.4,y=H*(.62+j*.12),r=W*.36;ctx.save();ctx.translate(x,y);ctx.scale(1,.30);const mist=ctx.createRadialGradient(0,0,0,0,0,r);mist.addColorStop(0,`rgba(${color},${.14*fade})`);mist.addColorStop(1,`rgba(${color},0)`);ctx.fillStyle=mist;ctx.fillRect(-r,-r,2*r,2*r);ctx.restore();}}
+
+function radarNumber(n){
+ const canvas=document.getElementById('seconds'),c=canvas.getContext('2d');
+ const color=n<=5?'#ff668f':'#ace5ff';
+ if(canvas.dataset.number===String(n))return;
+ canvas.dataset.number=n;
+ c.setTransform(4,0,0,4,0,0);c.clearRect(0,0,50,50);
+ c.font='bold 19px monospace';c.fillStyle=color;
+ const m=c.measureText(String(n));
+ c.fillText(String(n),25+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,25+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+}
