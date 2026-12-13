@@ -1,73 +1,77 @@
 <div align="center">
+  <a href="https://divelsixten.github.io/Glidillion/">
+    <img src="assets/windillion.gif" width="100%" alt="1 in a Windillion — Rare answers take you higher. A LAK-12 glides over a pine forest at sunset.">
+  </a>
 
-# G L I D I L L I O N
+  <p><strong>25 seconds &nbsp; · &nbsp; One answer &nbsp; · &nbsp; 32,000 metres to the ceiling</strong></p>
 
-**Rare answers take you higher.**
-
-A rarity-based general knowledge game in a scrolling pixel-art world.
-
-[![Play GLIDILLION](https://img.shields.io/badge/PLAY-GLIDILLION-85C8DA?style=for-the-badge)](https://divelsixten.github.io/Glidillion/)
-
-![Version](https://img.shields.io/badge/version-18.3.2-334155?style=flat-square) ![Biomes](https://img.shields.io/badge/biomes-17-47785A?style=flat-square) ![Topics](https://img.shields.io/badge/topics-100-B88649?style=flat-square) ![Modes](https://img.shields.io/badge/modes-solo%20%7C%20multiplayer-334155?style=flat-square)
-
-<img src="assets/autumn-sunset.png" alt="A glider above an autumn forest at sunset" width="900">
-
+  <a href="https://divelsixten.github.io/Glidillion/solo.html?mode=solo"><strong>Fly solo ↗</strong></a> &nbsp; / &nbsp;
+  <a href="https://divelsixten.github.io/Glidillion/solo.html?mode=local"><strong>Share a screen ↗</strong></a> &nbsp; / &nbsp;
+  <a href="https://divelsixten.github.io/Glidillion/"><strong>Play online ↗</strong></a>
 </div>
 
-## The game
+## Take a practice flight
 
-Knowing the obvious answer is only the beginning. GLIDILLION challenges you to find a correct answer that few other players would think of. The rarer your answer, the higher your LAK-12 glider can climb.
+> **Name an object with a hinge.**
 
-Inspired by the rarity-based quiz mechanics of *Pointless* and *1 in a Krillion*, GLIDILLION combines open-ended general knowledge with a continuously scrolling landscape.
+Got one? Keep it in mind. Now imagine a hundred people answering the same question. How many of them picked yours?
 
-## How to play
+<details>
+<summary><strong>Open after you’ve chosen your answer</strong></summary>
 
-1. Choose solo or online multiplayer and start a flight.
-2. Read the question and enter one correct answer before the timer expires.
-3. Aim for an unusual answer rather than the first obvious one.
-4. Gain altitude through rare correct answers and compare your results at the end of the flight.
+Did you picture a door? Try looking a little closer. The arm of a pair of glasses folds on a hinge. So does the lid of a grand piano. Even a tiny locket counts.
 
-Incorrect answers earn no points. Rarity is estimated by AI, not measured from a real audience survey.
+That moment when you trade your first answer for a more surprising one is the whole game. Just leave yourself enough time to type it.
 
-## A world beneath your wings
+</details>
 
-<table>
-<tr><td width="50%"><img src="assets/rainforest.png" alt="Tropical rainforest and waterfall"><br><b>Tropical rainforest</b></td><td width="50%"><img src="assets/mixed-forest.png" alt="Mixed forest landscape"><br><b>Mixed forests</b></td></tr>
-<tr><td><img src="assets/autumn-sunset.png" alt="Autumn forest at sunset"><br><b>Autumn forest</b></td><td><img src="assets/night.png" alt="Night flight"><br><b>Night flight</b></td></tr>
-</table>
+## How high would you fly?
 
-Explore 17 biomes with layered pixel-art scenery, animated wildlife, changing weather and a day–night cycle. Images above are development previews from the V17 series; current scenery may differ.
+Every correct answer gives your LAK-12 a lift. The rarer the answer, the stronger the updraft. If you miss, you can try again while the clock is running. The timer pauses during evaluation.
 
-## Features
+| Rarity | Value | Altitude gained |
+| :--- | ---: | ---: |
+| Obvious | 5–20 | 100–400 m |
+| Familiar | 25–40 | 525–1,000 m |
+| Unusual | 45–60 | 1,250–2,200 m |
+| Rare | 65–80 | 2,650–4,300 m |
+| Very rare | 85–95 | 5,050–6,700 m |
+| **1 in a Windillion** | **100** | **7,800 m** |
 
-| Gameplay | World | Question engine |
-| --- | --- | --- |
-| Solo and online multiplayer | 17 biomes | 100 topic categories |
-| Rarity-based scoring | Parallax scenery | Dynamically generated questions |
-| Altitude progression | Weather and lighting | Open-ended answer evaluation |
-| English and German | LAK-12 glider | No fixed answer catalogue |
+**One extraordinary answer can change the race.** Two answers worth 50 each lift you 3,000 m in total. A single 100 takes you up 7,800 m. The highest pilot wins, and pilots who finish at the same altitude share the place.
 
-## Behind the questions
+## Pick your route
 
-The game selects a topic and asks an AI model to generate an accessible, open-ended question. A separate evaluation process checks the submitted answer for factual correctness and estimates its rarity in the context of that question. Unanticipated correct answers can be accepted without being listed in advance.
+Choose from **100 topics** or leave them all in play. Fly over **17 pixel-art biomes** in changing light and weather. Watch the last treetops disappear, break through the clouds and follow the stars above.
 
-AI-generated questions and evaluations can occasionally be inaccurate. Rarity scores are estimates, not empirical response frequencies.
+Play in **English or German**. Pass one device between pilots or join an online room and take on the same questions together. At the end, trace each flight on a shared altitude chart and find the round where the lead changed hands.
 
-## Technology
+<details>
+<summary><strong>How does the game know an answer is rare?</strong></summary>
 
-- HTML, CSS and JavaScript for the browser game
-- Canvas-rendered scenery and animations
-- GitHub Pages for the web frontend
-- Cloudflare Workers for the AI backend
+The model first checks whether your answer fits the question. For a correct answer, it estimates two percentages.
 
-## Development
+1. How many adults worldwide could give any correct answer in 25 seconds in a language they understand?
+2. Of those people, how many would spontaneously give your answer?
 
-GLIDILLION is an evolving independent browser game. The question engine, answer evaluation and landscapes are being refined through playtesting.
+The game multiplies the two estimates and converts the result into a rarity value on a logarithmic scale. For example, if 80% could answer and 1% of those would pick yours, the estimated frequency is 0.8% overall.
+
+These are AI estimates. Actual player responses may differ, and the model can make mistakes.
+
+</details>
+
+<details>
+<summary><strong>Inside the cockpit</strong></summary>
+
+The browser draws the glider, landscapes and weather with JavaScript and HTML Canvas. GitHub Pages serves the game. A Cloudflare Worker handles question generation and answer checks through NVIDIA Nemotron. Online rooms use PeerJS.
+
+The rarity mechanic was inspired by <em>Pointless</em> and <em>1 in a Krillion</em>.
+
+</details>
+
+---
 
 <div align="center">
-
-[**Start your flight →**](https://divelsixten.github.io/Glidillion/)
-
-*Rare answers take you higher.*
-
+  <strong>Still thinking about that hinge?</strong><br>
+  <a href="https://divelsixten.github.io/Glidillion/"><strong>Start your flight ↗</strong></a>
 </div>
