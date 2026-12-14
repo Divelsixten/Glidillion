@@ -11,10 +11,10 @@ window.W19=(()=>{
  async function send(body){
   const auth=await ensureGameSession();
   const res=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
-  const data=await res.json();if(!res.ok)throw Error(data.error||'Pool offline');return data
+  const data=await res.json();if(!res.ok)throw Object.assign(Error(data.error||'Pool offline'),{code:data.code,status:res.status});return data
  }
- async function draw(players,topics,count){
-  const room=crypto.randomUUID(),{questions}=await send({action:'pool',players,topics,count,lang:window.gameLanguage?.()||'de'});
+ async function draw(players,topics,count,options={}){
+  const room=crypto.randomUUID(),{questions}=await send({action:'pool',players,topics,count,lang:window.gameLanguage?.()||'de',mode:options.mode||'multi',cycle:options.cycle||0,repeat:options.repeat===true});
   return questions.map(q=>({...q,room}))
  }
  function record(q,players,result,seconds){
@@ -51,7 +51,14 @@ window.W19=(()=>{
   }
   good.onclick=()=>save(1);bad.onclick=()=>save(-1);why.onchange=()=>save(-1,why.value)
  }
- return {profile,draw,record,vote,feedback}
+ function soloOptions(){try{return {mode:'solo',cycle:Number(localStorage.getItem('windillion-cycle192')||0)||0,repeat:localStorage.getItem('windillion-repeat192')==='true'}}catch{return {mode:'solo',cycle:0,repeat:false}}}
+ function resetCycle(){try{localStorage.setItem('windillion-cycle192',String(Date.now()))}catch{}}
+ function setRepeat(v){try{localStorage.setItem('windillion-repeat192',String(!!v))}catch{}}
+ let timer,serial=0;
+ function previewNow(category,answer){return send({action:'preview192',category,answer:answer.trim(),lang:window.gameLanguage?.()||'de'})}
+ function preview(category,answer,transport=previewNow){clearTimeout(timer);const seq=++serial;if(!category||(answer.match(/\p{L}/gu)||[]).length<4||answer.length>200)return;timer=setTimeout(()=>{if(seq===serial)transport(category,answer).catch(()=>{})},650)}
+ function clearPreview(){clearTimeout(timer);serial++}
+ return {profile,draw,record,vote,feedback,soloOptions,resetCycle,setRepeat,preview,previewNow,clearPreview}
 
 })();
 
@@ -62,7 +69,7 @@ window.judgeRound196=async(category,entries,lang)=>{
  let results=[];
  if(answers.length){
   const auth=await ensureGameSession();
-  const r=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify({action:'rarity197',category,answers,lang}),signal:AbortSignal.timeout(52000)});
+  const r=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify({action:'rarity197',category,answers,lang}),signal:AbortSignal.timeout(70000)});
   const data=await r.json();
   if(!r.ok)throw Error(data.error||'NVIDIA');
   results=data.results;
@@ -74,7 +81,7 @@ window.judgeRound196=async(category,entries,lang)=>{
 
 window.checkAnswer197=async(category,answer,lang)=>{
  const auth=await ensureGameSession();
- const r=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify({action:'check197',category,answer,lang}),signal:AbortSignal.timeout(32000)});
+ const r=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify({action:'check197',category,answer,lang}),signal:AbortSignal.timeout(70000)});
  const v=await r.json();
  if(!r.ok||typeof v.valid!=='boolean')throw Error(v.error||'NVIDIA');
  return v
