@@ -1,6 +1,7 @@
 window.W19=(()=>{
  const cache=new Map();
  function profile(name=''){
+  if(!name&&window.W20?.profile())return window.W20.profile().id;
   const key='windillion-id:'+name.trim().toLowerCase();
   if(!cache.has(key)){
    let id;try{id=localStorage.getItem(key)}catch{}
@@ -10,7 +11,7 @@ window.W19=(()=>{
  }
  async function send(body){
   const auth=await ensureGameSession();
-  const res=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
+  const res=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth,'X-Windillion-Account':window.W20?.token()||''},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
   const data=await res.json();if(!res.ok)throw Object.assign(Error(data.error||'Pool offline'),{code:data.code,status:res.status});return data
  }
  async function draw(players,topics,count,options={}){
