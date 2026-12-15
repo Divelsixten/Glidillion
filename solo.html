@@ -581,45 +581,70 @@ function cloudBurst(t,cx,cy,dt){
  puffs=puffs.filter(p=>p.life<p.ttl);
 }
 
-// V20.6.1: one rigid body rotation for both wings, T-tail, fuselage and canopy.
+// Side-on flight projection with independent roll, pitch and yaw.
 function paint195(cx,cy,t,pitch,roll,yaw,force,profile,gold){
  const k=Math.min(W*.0032,H*.0057),cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
  const side=(.075+yaw*.30)*(1-profile),view=Math.sqrt(Math.max(.01,1-side*side));
- const elev=.045*(1-profile),ce=Math.sqrt(1-elev*elev);
- const transform=(x,y,z)=>{const xx=x*cr-z*sr,zz=x*sr+z*cr,yy=y*cp-zz*sp,h=y*sp+zz*cp,d=xx*view+yy*side;return [yy*view-xx*side,d*elev-h*ce,d*ce+h*elev];};
- const project=(...v)=>{const p=transform(...v);return [cx+k*p[0],cy+k*p[1]];};
- const tint=c=>{if(gold)c=palette195[c]||c;const s=v16Scene,w=(s.dusk*.23+s.dawn*.12)*s.warm;return rgb(mix(hexRGB(c),[255,178,104],w));};
- const shape=(p,c)=>poly(p.map(v=>project(...v)),tint(c)),edge=(p,c,w=1)=>line(p.map(v=>project(...v)),tint(c),w);
- const queue=[],distance=p=>p.reduce((a,v)=>a+transform(...v)[2],0)/p.length;
- const group=(p,draw)=>queue.push({d:distance(p),draw});
+ const project=(x,y,z)=>{const xx=x*cr-z*sr,zz=x*sr+z*cr,yy=y*cp-zz*sp,h=y*sp+zz*cp;return [cx+k*(yy*view-xx*side),cy+k*(-h+xx*.045*(1-profile))];};
+ const tint=c=>{if(gold)c=palette195[c]||c;const s=v16Scene,w=(s.dusk*.23+s.dawn*.12)*s.warm;return rgb(mix(hexRGB(c),[255,178,104],w));};const shape=(p,c)=>poly(p.map(v=>project(...v)),tint(c)),edge=(p,c,w=1)=>line(p.map(v=>project(...v)),tint(c),w);
  const flex206=s=>2.6+Math.sin(t*2.1+s*.65)*.65+force*1.4;
  drawTrails206([-1,1].map(s=>project(s*101,-3,flex206(s))),t,roll,force);
- for(const s of [-1,1]){
-  const flex=flex206(s),tip=s*102;
-  const leading=[[s*1,5,0],[s*25,4.5,.7],[s*68,2,flex*.5],[tip,-1,flex]],trailing=[[s*101,-3,flex],[s*68,-4.2,flex*.5],[s*25,-6,.7],[s*1,-6,0]];
-  group([...leading,...trailing],()=>{
-   shape([...leading,...trailing],'#d3dfe4');shape([[s*1,-1,.15],[s*25,-1,.8],[s*68,-.6,flex*.5],[tip,-1,flex],...trailing],'#91a7b8');edge(leading,'#fafdf5');edge([[s*24,-5.9,.7],[s*68,-4.1,flex*.5],[s*98,-3,flex]],'#6e899d');shape([[s*96,.1,flex],[tip,-1,flex],[s*101,-3,flex],[s*96,-2.7,flex]],'#d38257');
-  });
-  // Both horizontal stabilizer halves use exactly the same roll as the main wings.
-  const tail=[[0,-33,12],[s*12,-32,12],[s*13,-36.5,12],[0,-38,12]];
-  group(tail,()=>{shape(tail,'#f1f4ed');shape([[0,-35,12],[s*12,-34,12],[s*13,-36.5,12],[0,-38,12]],'#9bafbe');edge([tail[0],tail[1]],'#ffffff');});
- }
- const fin=[[0,-27,1],[0,-34,12],[0,-40,13],[0,-38,1]];
- group(fin,()=>{shape(fin,'#dbe5e9');shape([[0,-34,12],[0,-40,13],[0,-38,2],[0,-35,2]],'#9bafbe');window.W20?.decal(ctx,project);});
- // A continuous faceted 3D cross-section; the canopy is part of the same rotating shell.
- // station: longitudinal position, half-width, lower radius, upper radius, centre height, canopy dome.
- const stations=[[-39,.20,.38,.38,.65,0],[-28,.60,.75,.95,.45,0],[-10,1.65,2.0,2.8,.55,0],[8,3.25,3.7,3.5,.55,0],[11,3.55,3.85,3.75,.50,0],[17,3.75,3.95,4.2,.50,2.1],[23,3.45,3.8,4.1,.45,2.45],[29,2.45,2.5,2.8,.45,.35],[32,1.3,1.55,1.65,.65,0],[34,0,0,0,1,0]];
- const N=16,rings=stations.map(([y,rx,bot,top,z0,dome])=>Array.from({length:N},(_,i)=>{const a=i*2*Math.PI/N,s=Math.sin(a),c=Math.cos(a);return [rx*c,y,z0+(s>=0?top:bot)*s+dome*Math.max(0,s)**1.35];}));
- for(let j=0;j<rings.length-1;j++)for(let i=0;i<N;i++){
-  const n=(i+1)%N,p=[rings[j][i],rings[j][n],rings[j+1][n],rings[j+1][i]],q=p.map(v=>project(...v));
-  let area=0;for(let a=0;a<4;a++){const b=(a+1)%4;area+=(q[a][0]-cx)*(q[b][1]-cy)-(q[b][0]-cx)*(q[a][1]-cy);}if(area<=.00001)continue;
-  const top=Math.sin((i+.5)*2*Math.PI/N),glass=j>=4&&j<=6&&top>.33;
-  const color=glass?(top>.8?'#8ab7cf':top>.55?'#426b88':'#274761'):(top>.65?'#fffdf6':top>.10?'#e8edea':top>-.55?'#d3dfe4':'#a4b8c4');
-  group(p,()=>{shape(p,color);ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.55;ctx.stroke();});
- }
- // A thin canopy rim and a longitudinal seam rotate with the actual outer shell.
- for(const i of [1,7]){const p=rings.slice(4,8).map(r=>r[i]);const outward=i===1?1:-1;if(outward*(view*cr+elev*sr)>0)group(p,()=>edge(p,'#708ca1'));}
- queue.sort((a,b)=>a.d-b.d);for(const part of queue)part.draw();
+ const wing=s=>{const flex=flex206(s);const tip=s*102;
+ const leading=[[s*1,5,0],[s*25,4.5,.7],[s*68,2,flex*.5],[tip,-1,flex]],trailing=[[s*101,-3,flex],[s*68,-4.2,flex*.5],[s*25,-6,.7],[s*1,-6,0]];
+ shape([...leading,...trailing],'#d3dfe4');shape([[s*1,-1,.15],[s*25,-1,.8],[s*68,-.6,flex*.5],[tip,-1,flex],...trailing],'#91a7b8');edge(leading,'#fafdf5');edge([[s*24,-5.9,.7],[s*68,-4.1,flex*.5],[s*98,-3,flex]],'#6e899d');shape([[s*96,.1,flex],[tip,-1,flex],[s*101,-3,flex],[s*96,-2.7,flex]],'#d38257');};
+ // V20.6.2: retain the original LAK-12 planform and side silhouette.
+ // Shared body-axis roll is used by every surface, including the canopy.
+ const camera=(x,y,z)=>{const xx=x*cr-z*sr,zz=x*sr+z*cr;return xx*view+(y*cp-zz*sp)*side;};
+ const mixColor=(a,b,f)=>{const aa=hexRGB(gold?(palette195[a]||a):a),bb=hexRGB(gold?(palette195[b]||b):b),s=v16Scene,w=(s.dusk*.23+s.dawn*.12)*s.warm;return rgb(mix(mix(aa,bb,f),[255,178,104],w));};
+ const signed=p=>{const q=p.map(v=>project(...v));let a=0;for(let i=0;i<q.length;i++){const j=(i+1)%q.length;a+=(q[i][0]-cx)*(q[j][1]-cy)-(q[j][0]-cx)*(q[i][1]-cy);}return a;};
+ // The T-tail keeps its original outline, with independently lit upper/lower faces.
+ const tailHalf=s=>{const end=s<0?-37:-36;const plan=[[0,-33],[s*12,-32],[s*13,end],[0,-38]];
+  const upper=plan.map(([x,y])=>[x,y,12.16]),lower=plan.map(([x,y])=>[x,y,11.73]);
+  const topFacing=camera(0,0,1)>0,lit=Math.max(0,Math.min(1,.5+camera(0,0,1)*3));
+  // Thin perimeter gives the shaded underside its own silhouette against the fin.
+  shape(topFacing?lower:upper,'#6e899d');
+  for(let i=0;i<4;i++){const j=(i+1)%4;shape([upper[i],upper[j],lower[j],lower[i]],'#91a7b8');}
+  poly((topFacing?upper:lower).map(v=>project(...v)),mixColor('#6e899d','#f1f4ed',lit));
+  edge([upper[0],upper[1]],topFacing?'#ffffff':'#d3dfe4');
+  if(!topFacing)edge([lower[1],lower[2],lower[3]],'#6e899d');
+ };
+ wing(-1);
+ tailHalf(-1);
+ shape([[0,-27,1],[0,-34,12],[0,-40,13],[0,-38,1]],'#dbe5e9');shape([[0,-34,12],[0,-40,13],[0,-38,2],[0,-35,2]],'#9bafbe');window.W20?.decal(ctx,project);
+ tailHalf(1);
+ // The original side contours are the exact longitudinal reference, not a new fuselage.
+ const top=[[-39,1],[-26,1.7],[-10,3.3],[8,4],[18,5],[27,4],[34,1]];
+ const bottom=[[-39,1],[-28,.1],[-9,-1.7],[8,-3.3],[22,-3.4],[31,-2],[34,1]];
+ const seam=[[-39,1],[-10,.5],[10,-.6],[26,-.4],[34,1]];
+ const widths=[[-39,0],[-28,.36],[-10,1.1],[8,2.7],[18,3.15],[23,2.95],[29,1.9],[34,0]];
+ const glassTop=[[11,4],[17,7],[23,7.1],[29,4.2]],glassBase=[[11,4],[13,2.7],[29,2.6]];
+ const interp=(p,y)=>{if(y<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(y<=p[i][0])return p[i-1][1]+(p[i][1]-p[i-1][1])*(y-p[i-1][0])/(p[i][0]-p[i-1][0]);return p[p.length-1][1];};
+ const stations=[...new Set([...top,...bottom,...seam,...widths,...glassTop,...glassBase].map(p=>p[0]))].sort((a,b)=>a-b);
+ const shellTop=y=>Math.max(interp(top,y),y>=11&&y<=29?interp(glassTop,y):-Infinity);
+ const skin=(y,a)=>{const mid=interp(seam,y),q=Math.sin(a),z=mid+q*(q>=0?shellTop(y)-mid:mid-interp(bottom,y));return [interp(widths,y)*Math.cos(a),y,z];};
+ // Render each contiguous visible colour band as one polygon, avoiding hairline
+ // seams between individual facets. The visible limb is solved per cross-section.
+ const cameraX=camera(1,0,0),cameraZ=camera(0,0,1);
+ const limb=(y,upper)=>{const radius=upper?shellTop(y)-interp(seam,y):interp(seam,y)-interp(bottom,y),rx=interp(widths,y);const c=Math.atan2(cameraZ*rx,cameraX*Math.max(.001,radius));return upper?c+Math.PI/2:c-Math.PI/2;};
+ const ribbon=(ys,a,b,col)=>{const p=[...ys.map(y=>skin(y,a(y))),...ys.slice().reverse().map(y=>skin(y,b(y)))];shape(p,col);};
+ // The near-side seam stays on the actual rotating shell, preserving the original
+ // two-tone fuselage. No change to length, nose profile, fin or wings.
+ ribbon(stations,y=>limb(y,false),y=>0,'#a4b8c4');
+ ribbon(stations,y=>0,y=>limb(y,true),'#e8edea');
+ // The canopy shares this shell and the same exact roll matrix. Clip its angular
+ // extent against the visible limb, so the glass recedes when rolling away.
+ const glassY=[11,13,15,17,18,20,23,25,27,29],baseAngle=y=>Math.asin(Math.max(0,Math.min(1,(interp(glassBase,y)-interp(seam,y))/Math.max(.001,shellTop(y)-interp(seam,y)))));
+ const glassAngle=(y,u)=>baseAngle(y)+u*(Math.PI-2*baseAngle(y));
+ const glassClip=(y,u)=>Math.min(limb(y,true),glassAngle(y,u));
+ ribbon(glassY,y=>glassClip(y,0),y=>glassClip(y,1),'#274761');
+ // Narrow original-style blue highlight wraps with the glazing, not with the screen.
+ const shineY=[15,17,18,20,23,25];
+ ribbon(shineY,y=>glassClip(y,.26),y=>glassClip(y,.46),'#8ab7cf');
+ // Retain the old narrow highlight and dark side seam without a static, flat cockpit.
+ edge([-23,-4,10].map(y=>skin(y,0)),'#566f85');
+ edge(glassY.map(y=>skin(y,glassClip(y,0))),'#708ca1');
+ edge([-36,-26,-10,8,11].map(y=>skin(y,limb(y,true))),'#fffdf6');
+ wing(1);
 }
 // Ambient airflow, flowing from the nose towards the tail; no directional arrows.
 let airflow206=0,airflowLast206=0;function ambientWind(t,cx,cy,force){if(reduce)return;const w=weather206||{wind:0,direction:270},dt=airflowLast206?Math.min(.05,t-airflowLast206):0;airflowLast206=t;airflow206+=dt*(55+w.wind*1.6);ctx.save();const k=Math.min(W*.0032,H*.0057),density=9+Math.min(84,w.wind*1.1),side=Math.sin(w.direction*Math.PI/180)*w.wind*.025;for(let j=0;j<94;j++){const a=w206clamp(density-j);if(a<=0)continue;const r=rand(j+350),xx=W+60-((airflow206*(.7+rand(j+97)*.8)+j*W*.117)%(W+155)),off=(r-.5)*H*(.62+Math.min(.48,w.wind*.006)),len=14+rand(j+8)*(25+w.wind*.45);const pts=[];for(let n=0;n<=12;n++){const px=xx-len*n/12,d=(px-cx)/Math.max(1,k),bend=Math.sign(off||1)*k*11*Math.exp(-((d/40)**2))*Math.exp(-Math.abs(off)/(k*12));pts.push([px,cy+off+bend+Math.sin(t*1.1+j)*k*.6+n/12*side]);}ctx.globalAlpha=a*(.09+rand(j+180)*.16)*(1+force*.22);line(pts,'#d5e8ef',1);}ctx.restore();}
