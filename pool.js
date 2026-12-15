@@ -15,7 +15,7 @@ window.W19=(()=>{
   const data=await res.json();if(!res.ok)throw Object.assign(Error(data.error||'Pool offline'),{code:data.code,status:res.status});return data
  }
  async function draw(players,topics,count,options={}){
-  const room=crypto.randomUUID(),{questions}=await send({action:'pool',players,topics,count,lang:window.gameLanguage?.()||'de',mode:options.mode||'multi',cycle:options.cycle||0,repeat:options.repeat===true});
+  const room=crypto.randomUUID(),{questions}=await send({action:'pool',room,players,topics,count,lang:window.gameLanguage?.()||'de',mode:options.mode||'multi',cycle:options.cycle||0,repeat:options.repeat===true});
   return questions.map(q=>({...q,room}))
  }
  function record(q,players,result,seconds){
