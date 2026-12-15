@@ -467,78 +467,41 @@ function cloudBurst(t,cx,cy,dt){
 // Side-on flight projection with independent roll, pitch and yaw.
 function paint195(cx,cy,t,pitch,roll,yaw,force,profile,gold){
  const k=Math.min(W*.0032,H*.0057),cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
- const side=(.075+yaw*.30)*(1-profile),view=Math.sqrt(Math.max(.01,1-side*side));
- const project=(x,y,z)=>{const xx=x*cr-z*sr,zz=x*sr+z*cr,yy=y*cp-zz*sp,h=y*sp+zz*cp;return [cx+k*(yy*view-xx*side),cy+k*(-h+xx*.045*(1-profile))];};
- const tint=c=>{if(gold)c=palette195[c]||c;const s=v16Scene,w=(s.dusk*.23+s.dawn*.12)*s.warm;return rgb(mix(hexRGB(c),[255,178,104],w));};const shape=(p,c)=>poly(p.map(v=>project(...v)),tint(c)),edge=(p,c,w=1)=>line(p.map(v=>project(...v)),tint(c),w);
+ const side=(.075+yaw*.30)*(1-profile*.35),view=Math.sqrt(Math.max(.01,1-side*side));
+ const project=(x,y,z)=>{const xx=x*cr-z*sr,zz=x*sr+z*cr,yy=y*cp-zz*sp,h=y*sp+zz*cp;return [cx+k*(yy*view-xx*side),cy+k*(-h+xx*.045*(1-profile*.35))];};
+ const tint=c=>{if(gold)c=palette195[c]||c;const s=v16Scene,w=(s.dusk*.23+s.dawn*.12)*s.warm;return rgb(mix(hexRGB(c),[255,178,104],w));};
+ const shape=(p,c)=>poly(p.map(v=>project(...v)),tint(c)),edge=(p,c,w=1)=>line(p.map(v=>project(...v)),tint(c),w);
  const flex206=s=>2.6+Math.sin(t*2.1+s*.65)*.65+force*1.4;
  drawTrails206([-1,1].map(s=>project(s*101,-3,flex206(s))),t,roll,force);
  const wing=s=>{const flex=flex206(s);const tip=s*102;
- const leading=[[s*1,5,0],[s*25,4.5,.7],[s*68,2,flex*.5],[tip,-1,flex]],trailing=[[s*101,-3,flex],[s*68,-4.2,flex*.5],[s*25,-6,.7],[s*1,-6,0]];
- shape([...leading,...trailing],'#d3dfe4');shape([[s*1,-1,.15],[s*25,-1,.8],[s*68,-.6,flex*.5],[tip,-1,flex],...trailing],'#91a7b8');edge(leading,'#fafdf5');edge([[s*24,-5.9,.7],[s*68,-4.1,flex*.5],[s*98,-3,flex]],'#6e899d');shape([[s*96,.1,flex],[tip,-1,flex],[s*101,-3,flex],[s*96,-2.7,flex]],'#d38257');};
- // V20.6.4: preserve side planform, round the cockpit cross-section and rotate its visible glass.
- // Shared body-axis roll is used by every surface, including the canopy.
- // Camera-facing direction is the exact normal of the two screen-projection rows,
- // including pitch, yaw and the original small vertical perspective shear.
- const tilt=.045*(1-profile);
- const camera=(x,y,z)=>{const xx=x*cr-z*sr,zz=x*sr+z*cr,yy=y*cp-zz*sp,h=y*sp+zz*cp;return xx*view+yy*side+h*view*tilt;};
- const mixColor=(a,b,f)=>{const aa=hexRGB(gold?(palette195[a]||a):a),bb=hexRGB(gold?(palette195[b]||b):b),s=v16Scene,w=(s.dusk*.23+s.dawn*.12)*s.warm;return rgb(mix(mix(aa,bb,f),[255,178,104],w));};
- const signed=p=>{const q=p.map(v=>project(...v));let a=0;for(let i=0;i<q.length;i++){const j=(i+1)%q.length;a+=(q[i][0]-cx)*(q[j][1]-cy)-(q[j][0]-cx)*(q[i][1]-cy);}return a;};
- // The T-tail keeps its original outline, with independently lit upper/lower faces.
- const tailHalf=s=>{const end=s<0?-37:-36;const plan=[[0,-33],[s*12,-32],[s*13,end],[0,-38]];
-  const upper=plan.map(([x,y])=>[x,y,12.16]),lower=plan.map(([x,y])=>[x,y,11.73]);
-  const topFacing=camera(0,0,1)>0,lit=Math.max(0,Math.min(1,.5+camera(0,0,1)*3));
-  // Thin perimeter gives the shaded underside its own silhouette against the fin.
-  shape(topFacing?lower:upper,'#6e899d');
-  for(let i=0;i<4;i++){const j=(i+1)%4;shape([upper[i],upper[j],lower[j],lower[i]],'#91a7b8');}
-  poly((topFacing?upper:lower).map(v=>project(...v)),mixColor('#6e899d','#f1f4ed',lit));
-  edge([upper[0],upper[1]],topFacing?'#ffffff':'#d3dfe4');
-  if(!topFacing)edge([lower[1],lower[2],lower[3]],'#6e899d');
- };
+  const leading=[[s*1,5,0],[s*25,4.5,.7],[s*68,2,flex*.5],[tip,-1,flex]],trailing=[[s*101,-3,flex],[s*68,-4.2,flex*.5],[s*25,-6,.7],[s*1,-6,0]];
+  shape([...leading,...trailing],'#d3dfe4');shape([[s*1,-1,.15],[s*25,-1,.8],[s*68,-.6,flex*.5],[tip,-1,flex],...trailing],'#91a7b8');edge(leading,'#fafdf5');edge([[s*24,-5.9,.7],[s*68,-4.1,flex*.5],[s*98,-3,flex]],'#6e899d');shape([[s*96,.1,flex],[tip,-1,flex],[s*101,-3,flex],[s*96,-2.7,flex]],'#d38257');};
+ const sideSign=side>=0?1:-1,farX=-sideSign,nearX=sideSign;
+ const bodyTop=[[-2.2,-39,1],[-3.1,-26,1.7],[-3.9,-10,3.3],[-4.2,8,4],[-4.0,18,5],[-3.6,27,4],[-2.3,34,1],[-1.2,31,-2],[-0.7,22,-3.4],[-0.5,8,-3.3],[-0.8,-9,-1.7],[-1.6,-28,.1]];
+ const bodyBottom=[[2.2,-39,1],[3.1,-26,1.7],[3.9,-10,3.3],[4.2,8,4],[4.0,18,5],[3.6,27,4],[2.3,34,1],[1.2,31,-2],[0.7,22,-3.4],[0.5,8,-3.3],[0.8,-9,-1.7],[1.6,-28,.1]];
+ const bodyCenter=[[0,-39,1],[0,-26,1.7],[0,-10,3.3],[0,8,4],[0,18,5],[0,27,4],[0,34,1],[0,31,-2],[0,22,-3.4],[0,8,-3.3],[0,-9,-1.7],[0,-28,.1]];
+ const bodyFar=bodyCenter.map((p,i)=>[farX*Math.abs(bodyTop[i][0]),p[1],p[2]]);
+ const bodyNear=bodyCenter.map((p,i)=>[nearX*Math.abs(bodyTop[i][0]),p[1],p[2]]);
+ const canopyRidge=[[0,-33.4,12.3],[0,-35.6,13.2],[0,-38.2,12.7],[0,-36.9,2.6],[0,-34.6,2.1]];
+ const canopyFar=canopyRidge.map((p,i)=>[farX*[4.0,5.4,5.6,4.2,3.5][i],p[1],p[2]]);
+ const canopyNear=canopyRidge.map((p,i)=>[nearX*[4.0,5.4,5.6,4.2,3.5][i],p[1],p[2]]);
+ const glassFar=[[farX*2.7,-34.1,11.9],[farX*4.0,-36.4,12.2],[farX*3.2,-35.8,4.7],[farX*1.8,-34.0,4.6]];
+ const glassNear=[[nearX*2.7,-34.1,11.9],[nearX*4.0,-36.4,12.2],[nearX*3.2,-35.8,4.7],[nearX*1.8,-34.0,4.6]];
+ const tailFar=[[farX*1.1,11,4],[farX*1.8,17,7],[farX*1.8,23,7.1],[farX*1.2,29,4.2],[farX*0.9,29,2.6],[farX*0.7,13,2.7]];
+ const tailNear=[[nearX*1.1,11,4],[nearX*1.8,17,7],[nearX*1.8,23,7.1],[nearX*1.2,29,4.2],[nearX*0.9,29,2.6],[nearX*0.7,13,2.7]];
  wing(-1);
- tailHalf(-1);
- shape([[0,-27,1],[0,-34,12],[0,-40,13],[0,-38,1]],'#dbe5e9');shape([[0,-34,12],[0,-40,13],[0,-38,2],[0,-35,2]],'#9bafbe');window.W20?.decal(ctx,project);
- tailHalf(1);
- // The original side contours are the exact longitudinal reference, not a new fuselage.
- const top=[[-39,1],[-26,1.7],[-10,3.3],[8,4],[18,5],[27,4],[34,1]];
- const bottom=[[-39,1],[-28,.1],[-9,-1.7],[8,-3.3],[22,-3.4],[31,-2],[34,1]];
- const seam=[[-39,1],[-10,.5],[10,-.6],[26,-.4],[34,1]];
- const widths=[[-39,0],[-28,.36],[-10,1.1],[8,2.7],[11,3.6],[15,4.8],[18,5.2],[23,5.0],[27,3.8],[29,2.35],[34,0]];
- const glassTop=[[11,4],[17,7],[23,7.1],[29,4.2]],glassBase=[[11,4],[13,2.7],[29,2.6]];
- const interp=(p,y)=>{if(y<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(y<=p[i][0])return p[i-1][1]+(p[i][1]-p[i-1][1])*(y-p[i-1][0])/(p[i][0]-p[i-1][0]);return p[p.length-1][1];};
- const stations=[...new Set([...top,...bottom,...seam,...widths,...glassTop,...glassBase].map(p=>p[0]))].sort((a,b)=>a-b);
- const shellTop=y=>Math.max(interp(top,y),y>=11&&y<=29?interp(glassTop,y):-Infinity);
- const skin=(y,a)=>{const mid=interp(seam,y),q=Math.sin(a),z=mid+q*(q>=0?shellTop(y)-mid:mid-interp(bottom,y));return [interp(widths,y)*Math.cos(a),y,z];};
- // Render each contiguous visible colour band as one polygon, avoiding hairline
- // seams between individual facets. The visible limb is solved per cross-section.
- const cameraX=camera(1,0,0),cameraZ=camera(0,0,1);
- const limb=(y,upper)=>{const radius=upper?shellTop(y)-interp(seam,y):interp(seam,y)-interp(bottom,y),rx=interp(widths,y);const c=Math.atan2(cameraZ*rx,cameraX*Math.max(.001,radius));return upper?c+Math.PI/2:c-Math.PI/2;};
- const ribbon=(ys,a,b,col)=>{const p=[...ys.map(y=>skin(y,a(y))),...ys.slice().reverse().map(y=>skin(y,b(y)))];shape(p,col);};
- // The near-side seam stays on the actual rotating shell, preserving the original
- // two-tone fuselage. No change to length, nose profile, fin or wings.
- ribbon(stations,y=>limb(y,false),y=>0,'#a4b8c4');
- ribbon(stations,y=>0,y=>limb(y,true),'#e8edea');
- // The canopy shares this shell and the same exact roll matrix. Clip its angular
- // extent against the visible limb, so the glass recedes when rolling away.
- // The front glazing wraps around a rounded cross-section. All coordinates
- // are in aircraft space, so the window sill, crown and side glass move together.
- const glassY=[11,13,15,17,18,20,23,25,27,29],baseAngle=y=>Math.asin(Math.max(0,Math.min(1,(interp(glassBase,y)-interp(seam,y))/Math.max(.001,shellTop(y)-interp(seam,y)))));
- const glassAngle=(y,u)=>baseAngle(y)+u*(Math.PI-2*baseAngle(y));
- const glassClip=(y,u)=>Math.max(0,Math.min(limb(y,true),glassAngle(y,u)));
- ribbon(glassY,y=>glassClip(y,0),y=>glassClip(y,1),'#274761');
- // Glass side and crown are separate physical regions, with contrast even at
- // the actual small gameplay bank angles. The upper crown comes into view
- // when banking toward the viewer and disappears when banking away.
- const glassBand=(ys,lo,hi,col)=>ribbon(ys,y=>glassClip(y,lo),y=>glassClip(y,hi),col);
- glassBand(glassY,.08,.92,'#3d647e');
- glassBand(glassY,.27,.73,'#8ab7cf');
- glassBand([13,15,17,18,20,23,25,27],.40,.60,'#a9c6d4');
- glassBand(glassY,0,.08,'#274761');
- // The moving lower edge also carries the side frame. No fixed screen-space
- // sliver or independently rotating reflection is drawn.
- // Retain the old narrow highlight and dark side seam without a static, flat cockpit.
- edge([-23,-4,10].map(y=>skin(y,0)),'#566f85');
- edge(glassY.map(y=>skin(y,glassClip(y,0))),'#708ca1',.7);
- edge([-36,-26,-10,8].map(y=>skin(y,limb(y,true))),'#fffdf6');
+ shape([...canopyFar,...canopyNear.slice().reverse()],'#b7c8d2');
+ shape([...glassFar,...glassNear.slice().reverse()],'#8ab7cf');
+ edge([glassFar[0],glassFar[1],glassNear[1],glassNear[0],glassFar[0]],'#d8edf7');
+ shape([[-12,-32,12],[-13,-37,12],[0,-38,12],[13,-36,12],[12,-32,12],[0,-33,12]],'#f1f4ed');edge([[-12,-32,12],[0,-33,12],[12,-32,12]],'#ffffff');
+ shape([...bodyFar,...bodyNear.slice().reverse()],'#e8edea');
+ shape([...bodyNear.slice(0,7),...bodyFar.slice(6,-1).reverse()], '#a4b8c4');
+ shape([bodyFar[0],bodyFar[1],bodyNear[1],bodyNear[0]],'#eef3f5');
+ edge(bodyNear.slice(0,6),'#fffdf6');
+ edge([bodyNear[1],bodyNear[2],bodyNear[3],bodyNear[4],bodyNear[5],bodyNear[6]],'#fffdf6');
+ shape([...tailFar,...tailNear.slice().reverse()],'#274761');shape([[nearX*0.9,15,4.6],[nearX*1.4,18,6.3],[nearX*1.4,23,6.6],[nearX*1.0,25,5.9],[nearX*0.8,20,5.2],[farX*0.8,20,5.2],[farX*1.0,25,5.9],[farX*1.4,23,6.6],[farX*1.4,18,6.3],[farX*0.9,15,4.6]],'#8ab7cf');edge([tailNear[5],tailNear[4],tailNear[3],tailNear[2],tailNear[1]],'#708ca1');
+ edge([bodyNear[1],bodyNear[2],bodyNear[3],bodyNear[4]],'#566f85');
+ window.W20?.decal(ctx,project);
  wing(1);
 }
 // Ambient airflow, flowing from the nose towards the tail; no directional arrows.
@@ -570,7 +533,7 @@ function frame(now){const t=reduce?0:now/1000,dt=lastFrame?Math.min(.05,(now-las
  const sideProfile=climbProfile;const y=H*(intro?.23:playing?.25:.26)-flightPulse*H*.10;planeY=planeY?planeY+(y-planeY)*Math.min(1,dt*7):y;const x=W*.5+surge;
  v16Landscape(t,flightPulse,dt);if(playing){ctx.fillStyle='rgba(4,15,31,.13)';ctx.fillRect(0,0,W,H);}ambientWind(t,x,planeY+heave,force*.5+.12);
  const py=planeY+heave;v164AirEffects(t,x,py,dt,power,down,downPhase);v16PlaneEffects(t,x,py,dt,power);
- ctx.save();ctx.globalAlpha=1-.18*v16Milk;glider(x,py,t,flightPitch*(1-sideProfile)+(.12+flightPulse*.12)*sideProfile,flightRoll*(1-sideProfile*.75),flightYaw*(1-sideProfile*.85),force,sideProfile);ctx.restore();v164CloudFront();v164DrawPuffs();v16Weather(t,dt);screenWeather206(dt);
+ ctx.save();ctx.globalAlpha=1-.18*v16Milk;glider(x,py,t,flightPitch*(1-sideProfile)+(.12+flightPulse*.12)*sideProfile,flightRoll*(1-sideProfile*.18),flightYaw*(1-sideProfile*.78),force,sideProfile);ctx.restore();v164CloudFront();v164DrawPuffs();v16Weather(t,dt);screenWeather206(dt);
  if(playing){const xx=W-9;rect(xx,0,1,H,'#b6d5e36b');ctx.font='10px KrillionPixel, monospace';ctx.textAlign='right';const step=depth>10000?1000:500;for(let a=Math.max(0,Math.floor((depth-900)/step)*step);a<=depth+900;a+=step){const yy=H*.46+(depth-a)*H/1900;rect(xx-5,yy,6,1,'#b5d2e3aa');ctx.fillStyle='#d2e6f1';ctx.fillText(a+'m',xx-8,yy+3);}ctx.textAlign='left';rect(xx-3,H*.46-2,5,4,'#ffcf70');}
  $('depth-value').textContent=format(Math.round(depth))+' m';$('zone').textContent=depth<1600?`${zone(depth)} · ${activeBiome.label}`:zone(depth);requestAnimationFrame(frame);}
 $('biome-mode').addEventListener('change',()=>{const id=$('biome-mode').value;activeBiome=BIOMES.find(b=>b.id===id)||BIOMES[Math.floor(Math.random()*BIOMES.length)];});document.body.dataset.screen='intro';requestAnimationFrame(frame);
