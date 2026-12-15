@@ -475,7 +475,7 @@ function paint195(cx,cy,t,pitch,roll,yaw,force,profile,gold){
  const wing=s=>{const flex=flex206(s);const tip=s*102;
  const leading=[[s*1,5,0],[s*25,4.5,.7],[s*68,2,flex*.5],[tip,-1,flex]],trailing=[[s*101,-3,flex],[s*68,-4.2,flex*.5],[s*25,-6,.7],[s*1,-6,0]];
  shape([...leading,...trailing],'#d3dfe4');shape([[s*1,-1,.15],[s*25,-1,.8],[s*68,-.6,flex*.5],[tip,-1,flex],...trailing],'#91a7b8');edge(leading,'#fafdf5');edge([[s*24,-5.9,.7],[s*68,-4.1,flex*.5],[s*98,-3,flex]],'#6e899d');shape([[s*96,.1,flex],[tip,-1,flex],[s*101,-3,flex],[s*96,-2.7,flex]],'#d38257');};
- // V20.6.3: retain V20.6.2 geometry, with a consistent optical projection.
+ // V20.6.4: preserve side planform, round the cockpit cross-section and rotate its visible glass.
  // Shared body-axis roll is used by every surface, including the canopy.
  // Camera-facing direction is the exact normal of the two screen-projection rows,
  // including pitch, yaw and the original small vertical perspective shear.
@@ -502,7 +502,7 @@ function paint195(cx,cy,t,pitch,roll,yaw,force,profile,gold){
  const top=[[-39,1],[-26,1.7],[-10,3.3],[8,4],[18,5],[27,4],[34,1]];
  const bottom=[[-39,1],[-28,.1],[-9,-1.7],[8,-3.3],[22,-3.4],[31,-2],[34,1]];
  const seam=[[-39,1],[-10,.5],[10,-.6],[26,-.4],[34,1]];
- const widths=[[-39,0],[-28,.36],[-10,1.1],[8,2.7],[18,3.15],[23,2.95],[29,1.9],[34,0]];
+ const widths=[[-39,0],[-28,.36],[-10,1.1],[8,2.7],[11,3.6],[15,4.8],[18,5.2],[23,5.0],[27,3.8],[29,2.35],[34,0]];
  const glassTop=[[11,4],[17,7],[23,7.1],[29,4.2]],glassBase=[[11,4],[13,2.7],[29,2.6]];
  const interp=(p,y)=>{if(y<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(y<=p[i][0])return p[i-1][1]+(p[i][1]-p[i-1][1])*(y-p[i-1][0])/(p[i][0]-p[i-1][0]);return p[p.length-1][1];};
  const stations=[...new Set([...top,...bottom,...seam,...widths,...glassTop,...glassBase].map(p=>p[0]))].sort((a,b)=>a-b);
@@ -519,26 +519,26 @@ function paint195(cx,cy,t,pitch,roll,yaw,force,profile,gold){
  ribbon(stations,y=>0,y=>limb(y,true),'#e8edea');
  // The canopy shares this shell and the same exact roll matrix. Clip its angular
  // extent against the visible limb, so the glass recedes when rolling away.
+ // The front glazing wraps around a rounded cross-section. All coordinates
+ // are in aircraft space, so the window sill, crown and side glass move together.
  const glassY=[11,13,15,17,18,20,23,25,27,29],baseAngle=y=>Math.asin(Math.max(0,Math.min(1,(interp(glassBase,y)-interp(seam,y))/Math.max(.001,shellTop(y)-interp(seam,y)))));
  const glassAngle=(y,u)=>baseAngle(y)+u*(Math.PI-2*baseAngle(y));
- const glassClip=(y,u)=>Math.min(limb(y,true),glassAngle(y,u));
+ const glassClip=(y,u)=>Math.max(0,Math.min(limb(y,true),glassAngle(y,u)));
  ribbon(glassY,y=>glassClip(y,0),y=>glassClip(y,1),'#274761');
- // The glazing is a curved physical surface, not a screen-facing sticker.
- // Paint contiguous bands fixed to its cross-section: side glass, crown and
- // the original blue reflection. The optical limb clips them during roll.
- // These bands use the same actual roll as both wings (no extra angle or delay).
+ // Glass side and crown are separate physical regions, with contrast even at
+ // the actual small gameplay bank angles. The upper crown comes into view
+ // when banking toward the viewer and disappears when banking away.
  const glassBand=(ys,lo,hi,col)=>ribbon(ys,y=>glassClip(y,lo),y=>glassClip(y,hi),col);
- glassBand(glassY,.16,.84,'#3d647e');
- glassBand(glassY,.33,.67,'#5b879f');
- const shineY=[15,17,18,20,23,25];
- glassBand(shineY,.39,.57,'#8ab7cf');
- // A near-side window frame remains attached to the physical lower glass edge.
- // Its contrast with the moving crown makes small banks visible, too.
- glassBand(glassY,0,.07,'#274761');
+ glassBand(glassY,.08,.92,'#3d647e');
+ glassBand(glassY,.27,.73,'#8ab7cf');
+ glassBand([13,15,17,18,20,23,25,27],.40,.60,'#a9c6d4');
+ glassBand(glassY,0,.08,'#274761');
+ // The moving lower edge also carries the side frame. No fixed screen-space
+ // sliver or independently rotating reflection is drawn.
  // Retain the old narrow highlight and dark side seam without a static, flat cockpit.
  edge([-23,-4,10].map(y=>skin(y,0)),'#566f85');
- edge(glassY.map(y=>skin(y,glassClip(y,0))),'#708ca1');
- edge([-36,-26,-10,8,11].map(y=>skin(y,limb(y,true))),'#fffdf6');
+ edge(glassY.map(y=>skin(y,glassClip(y,0))),'#708ca1',.7);
+ edge([-36,-26,-10,8].map(y=>skin(y,limb(y,true))),'#fffdf6');
  wing(1);
 }
 // Ambient airflow, flowing from the nose towards the tail; no directional arrows.
