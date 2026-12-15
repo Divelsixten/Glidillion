@@ -125,7 +125,7 @@ body:not([data-screen=game]) .primary,body:not([data-screen=game]) .secondary{bo
 <section class="panel finish" hidden="" id="finish"><span class="eyebrow">FLUG ABGESCHLOSSEN</span><h1 id="finish-title" tabindex="-1">Dein Flug</h1><div class="final-score"><strong id="final-total">0</strong><span id="final-max"></span></div><div hidden="" id="leaderboard"></div><h2>Flugprotokoll</h2><ol class="summary" id="summary"></ol><button class="primary" id="replay">Neues Spiel / Einstellungen <span aria-hidden="true">↻</span></button></section>
 <footer><span>1 IN A WINDILLION / WISSEN ÜBER DEN WOLKEN</span><span>LOCAL EDITION</span></footer>
 </main>
-<script src="spelling.js?v=20.6"></script><script src="pool.js?v=20.6"></script><script src="flags.js?v=20.6"></script><script src="account20.js?v=20.6"></script><script src="ai.js?v=20.6"></script><script src="environment.js?v=20.6"></script><script src="rainforest.js?v=17.11"></script><script src="autumn.js?v=17.11"></script><script src="mixed.js?v=17.11"></script><script src="traffic.js?v=18.6.9"></script><script src="scenery.js?v=20.6"></script><script src="questions.js?v=20.6"></script><script src="review.js?v=20.6"></script><script src="controls.js?v=17.11"></script><script>'use strict';
+<script src="spelling.js?v=20.6"></script><script src="pool.js?v=20.6"></script><script src="flags.js?v=20.6"></script><script src="account20.js?v=20.6"></script><script src="ai.js?v=20.6"></script><script src="environment.js?v=20.6"></script><script src="rainforest.js?v=17.11"></script><script src="autumn.js?v=17.11"></script><script src="mixed.js?v=17.11"></script><script src="traffic.js?v=18.6.9"></script><script src="airframe2067.js?v=20.6.7"></script><script src="scenery.js?v=20.6.7"></script><script src="questions.js?v=20.6"></script><script src="review.js?v=20.6"></script><script src="controls.js?v=17.11"></script><script>'use strict';
 
 function toneMeta(score){const en=window.gameLanguage?.()==='en';const names=en?['INVALID','OBVIOUS','FAMILIAR','UNUSUAL','RARE','VERY RARE','1 IN A WINDILLION']:['FALSCH','OFFENSICHTLICH','BEKANNT','UNGEWÖHNLICH','SELTEN','EXTREM SELTEN','1 IN A WINDILLION'];const i=score<=0?0:score<=20?1:score<=40?2:score<=60?3:score<=80?4:score<100?5:6;return [names[i],rarityColors[i]];}
 function styleResult(score,answer,meters){const [label,tone]=toneMeta(score);document.documentElement.style.setProperty('--rarity',tone);$('verdict').textContent=label;$('round-score').textContent=`${score}/100 · ${meters>0?'+':''}${Math.round(meters)} m ${meters>0?'↑':meters<0?'↓':'·'}`;$('given-answer').textContent=answer?`“${answer}”`:(window.gameLanguage?.()==='en'?'No valid answer':'Keine gültige Antwort');$('round-score').style.color=tone;$('given-answer').style.color=tone;const seg=$('segments').children[round];if(seg){seg.classList.add('done');seg.style.setProperty('--answer-tone',tone);}}
@@ -638,7 +638,7 @@ function paint195(cx,cy,t,pitch,roll,yaw,force,profile,gold){
   // Split twisted quads into triangles so that projected surfaces cannot cross.
   const glass=stations[i]>=11&&stations[i+1]<=29&&j>=3&&j<15;
   for(const pts of [[a,b,c],[a,c,d]]){
-   const n=normal(...pts),len=Math.hypot(...n);if(len<1e-7||camera(...n)<=1e-7)continue;
+   const n=normal(...pts),len=Math.hypot(...n);if(len<1e-7)continue;
    const q=rotate3(...n.map(v=>v/len));
    // Fixed world-space light; surface normals rotate with the airframe.
    const light=Math.max(0,Math.min(1,.49+.47*(q[2]*.95+q[0]*.24+q[1]*.08)));
@@ -646,12 +646,8 @@ function paint195(cx,cy,t,pitch,roll,yaw,force,profile,gold){
    faces.push({pts,shade,depth:pts.reduce((sum,v)=>sum+camera(...v),0)/3});
   }
  }
- faces.sort((a,b)=>a.depth-b.depth);
- // Subpixel paths for this mesh only. The original low-res scene remains pixel art.
- // Same-colour thin overlap prevents anti-alias seams between adjoining triangles.
- ctx.save();ctx.lineJoin='round';ctx.lineWidth=.35;
- for(const f of faces){const q=f.pts.map(v=>project(...v));ctx.beginPath();ctx.moveTo(...q[0]);ctx.lineTo(...q[1]);ctx.lineTo(...q[2]);ctx.closePath();ctx.fillStyle=ctx.strokeStyle=v16Shade(f.shade);ctx.fill();ctx.stroke();}
- ctx.restore();
+ // V20.6.7: rasterize the complete shell into an opaque depth-tested layer.
+ Airframe2067.draw(ctx,faces,project,camera,v16Shade);
  wing(1);
 }
 // Ambient airflow, flowing from the nose towards the tail; no directional arrows.
@@ -683,7 +679,7 @@ function frame(now){const t=reduce?0:now/1000,dt=lastFrame?Math.min(.05,(now-las
  const sideProfile=climbProfile;const y=H*(intro?.23:playing?.25:.26)-flightPulse*H*.10;planeY=planeY?planeY+(y-planeY)*Math.min(1,dt*7):y;const x=W*.5+surge;
  v16Landscape(t,flightPulse,dt);if(playing){ctx.fillStyle='rgba(4,15,31,.13)';ctx.fillRect(0,0,W,H);}ambientWind(t,x,planeY+heave,force*.5+.12);
  const py=planeY+heave;v164AirEffects(t,x,py,dt,power,down,downPhase);v16PlaneEffects(t,x,py,dt,power);
- ctx.save();ctx.globalAlpha=1-.18*v16Milk;glider(x,py,t,flightPitch*(1-sideProfile)+(.12+flightPulse*.12)*sideProfile,flightRoll,flightYaw*(1-sideProfile*.85),force,sideProfile);ctx.restore();v164CloudFront();v164DrawPuffs();v16Weather(t,dt);screenWeather206(dt);
+ ctx.save();ctx.globalAlpha=1;glider(x,py,t,flightPitch*(1-sideProfile)+(.12+flightPulse*.12)*sideProfile,flightRoll,flightYaw*(1-sideProfile*.85),force,sideProfile);ctx.restore();v164CloudFront();v164DrawPuffs();v16Weather(t,dt);screenWeather206(dt);
  if(playing){const xx=W-9;rect(xx,0,1,H,'#b6d5e36b');ctx.font='10px KrillionPixel, monospace';ctx.textAlign='right';const step=depth>10000?1000:500;for(let a=Math.max(0,Math.floor((depth-900)/step)*step);a<=depth+900;a+=step){const yy=H*.46+(depth-a)*H/1900;rect(xx-5,yy,6,1,'#b5d2e3aa');ctx.fillStyle='#d2e6f1';ctx.fillText(a+'m',xx-8,yy+3);}ctx.textAlign='left';rect(xx-3,H*.46-2,5,4,'#ffcf70');}
  $('depth-value').textContent=format(Math.round(depth))+' m';$('zone').textContent=depth<1600?`${zone(depth)} · ${activeBiome.label}`:zone(depth);requestAnimationFrame(frame);}
 document.body.dataset.screen='intro';requestAnimationFrame(frame);
@@ -698,4 +694,4 @@ $('topics-all').onclick=()=>{document.querySelectorAll('#topic-grid input').forE
 $('topics-none').onclick=()=>{document.querySelectorAll('#topic-grid input').forEach(x=>x.checked=false);updateTopics();};
 $('topic-search').addEventListener('input',()=>{const q=$('topic-search').value.trim().toLocaleLowerCase('de');document.querySelectorAll('#topic-grid .topic-option').forEach(x=>x.hidden=!x.querySelector('input').value.toLocaleLowerCase('de').includes(q));});
 updateTopics();
-</script><div id="ai-progress" aria-live="polite" style="position:fixed;bottom:4px;left:8px;z-index:100;color:white;background:#142536;padding:4px;font:12px sans-serif;max-width:90%;pointer-events:none"></div></body></html>
+</script><div id="ai-progress" aria-live="polite" style="position:fixed;bottom:4px;left:8px;z-index:100;color:white;background:#142536;padding:4px;font:12px sans-serif;max-width:90%;pointer-events:none"></div><div id="build2067" style="position:fixed;right:8px;bottom:5px;z-index:999;pointer-events:none;font:10px monospace;color:#d2e4f1;opacity:.65">V20.6.7 – Renderer prüfen</div><script>document.getElementById("build2067").textContent=typeof Airframe2067!=="undefined"&&Airframe2067.version==="20.6.7"&&typeof sceneryBuild2067!=="undefined"&&sceneryBuild2067==="20.6.7"?"V20.6.7 · Renderer OK":"V20.6.7 · Renderer fehlt";</script></body></html>

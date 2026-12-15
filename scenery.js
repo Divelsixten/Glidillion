@@ -1,3 +1,4 @@
+const sceneryBuild2067="20.6.7";
 const rarityColors=['#657080','#C5D2DE','#50F5B0','#57B9FF','#FF4055','#A58AFF','#FFD45C'];
 function rarityHUD(value){
  const el=document.getElementById('total');
@@ -71,9 +72,9 @@ function v16Biome(b,ground,travel,t){const id=b.id,p=ART[id]||ART.enf,kind=biome
 }
 // Near cloud volumes are drawn in two passes, around the actual aircraft plane.
 let v164Volumes=[],v164PoseState={until:0,roll:0,pitch:0,yaw:0,heave:0};
-function v164Pose(now,still){if(still)return {roll:0,pitch:0,yaw:0,heave:0};const p=v164PoseState;if(now>=p.until){const q=Math.random(),calm=q<.75,strong=q>.95,storm=v16Scene.kind==='storm',r=a=>(Math.random()*2-1)*a;p.until=now+1000*(calm?5+Math.random()*7:2+Math.random()*3);p.roll=.045+r(.009);p.pitch=r(calm?.006:.025);p.yaw=r(calm?.009:.035);p.heave=r(calm?.001:.004);}
+function v164Pose(now,still){if(still)return {roll:0,pitch:0,yaw:0,heave:0};const p=v164PoseState;if(now>=p.until){const q=Math.random(),calm=q<.75,strong=q>.95,storm=v16Scene.kind==='storm',r=a=>(Math.random()*2-1)*a;p.until=now+1000*(calm?5+Math.random()*7:2+Math.random()*3);p.roll=r(calm?.012:.025);p.pitch=r(calm?.006:.025);p.yaw=r(calm?.009:.035);p.heave=r(calm?.001:.004);}
  if(!p.bank||now>p.bank+p.span){p.bank=now+8000+Math.random()*22000;p.span=3400+Math.random()*2400;p.angle=(Math.random()<.5?-1:1)*(.16+Math.random()*.09)}
- return {...p,roll:p.roll+(now<p.bank?0:p.angle*Math.sin(Math.PI*(now-p.bank)/p.span)**2)};}
+ return {...p,roll:p.roll+.09*Math.sin(now*.00064)+(now<p.bank?0:p.angle*Math.sin(Math.PI*(now-p.bank)/p.span)**2)};}
 // Each cloud has a shared stepped silhouette, generated from overlapping lobes.
 function v164Volume(x,y,w,h,seed,a){const lobes=[],n=3+Math.floor(rand(seed+17)*7),flat=rand(seed+93)<.27;for(let i=0;i<n;i++){const u=.10+i*.80/(n-1)+(rand(seed+i*13)-.5)*.07;lobes.push({x:u,cy:.53+(rand(seed+i*37)-.5)*(flat?.12:.34),rx:Math.min(u,1-u,.12+rand(seed+i*17+4)*.16),ry:(flat?.64:1)*(i===0||i===n-1?.72:1)*(.20+rand(seed+i*29+8)*.29)});}return {x,y,w,h,lobes,a,seed};}
 function v164Span(b,u){let lo=2,hi=-1;for(const l of b.lobes){const d=(u-l.x)/l.rx;if(Math.abs(d)>=1)continue;const ry=l.ry*Math.sqrt(1-d*d);lo=Math.min(lo,l.cy-ry);hi=Math.max(hi,l.cy+ry);}return hi>lo?[lo,hi]:null;}
