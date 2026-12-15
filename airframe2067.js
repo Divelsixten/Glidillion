@@ -1,8 +1,32 @@
-/* Windillion 20.6.9 — shared opaque fuselage rasterizer. No backend dependencies. */
+/* Windillion 20.6.10 — shared opaque fuselage rasterizer. No backend dependencies. */
 const Airframe2067=(()=>{
  const layer=document.createElement('canvas'),lc=layer.getContext('2d',{alpha:true});
  const S=2; let depthBuffer=null;
  const rgbOf=c=>c[0]==='#'?[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]:c.match(/\d+/g).slice(0,3).map(Number);
+ // Artistic, progressive bank exaggeration only for the forward fuselage.
+ function cockpitRoll(roll){
+  const a=Math.abs(roll)*180/Math.PI;
+  const target=a<=25?1.4*a+.04*a*a:60+15*(-Math.expm1(-3.4*(a-25)/15));
+  return Math.sign(roll)*Math.max(a,target)*Math.PI/180;
+ }
+ function forwardMesh(mesh,roll){
+  const extra=cockpitRoll(roll)-roll;
+  if(Math.abs(extra)<1e-10)return mesh;
+  const moved=new Map();
+  function vertex(v){
+   if(v[1]<=5)return v;
+   if(moved.has(v))return moved.get(v);
+   const u=Math.min(1,(v[1]-5)/6),a=extra*u*u*(3-2*u),c=Math.cos(a),s=Math.sin(a);
+   const p=[v[0]*c-v[2]*s,v[1],v[0]*s+v[2]*c];moved.set(v,p);return p;
+  }
+  return mesh.map(f=>{
+   if(f.pts.every(v=>v[1]<=5))return f;
+   const pts=f.pts.map(vertex),[a,b,c]=pts;
+   const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+   const n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx],len=Math.hypot(...n);
+   return {pts,n:len>1e-10?n.map(v=>v/len):f.n,style:f.style};
+  });
+ }
  function draw(ctx,faces,project,camera,shade){
   if(!faces.length)return;
   const projected=new Map(),colors=new Map();
@@ -29,5 +53,5 @@ const Airframe2067=(()=>{
   lc.putImageData(image,0,0);
   ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(layer,ox,oy,w,h);ctx.restore();
  }
- return {draw,version:'20.6.9',coverage(){const {width:w,height:h}=layer,a=lc.getImageData(0,0,w,h).data;let holes=0,opaque=0,partial=0;for(let x=0;x<w;x++){let first=-1,last=-1;for(let y=0;y<h;y++){const v=a[(y*w+x)*4+3];if(v){if(first<0)first=y;last=y;opaque+=v===255;partial+=v!==255;}}for(let y=first+1;y<last;y++)if(!a[(y*w+x)*4+3])holes++;}return{holes,opaque,partial,w,h};}};
+ return {draw,cockpitRoll,forwardMesh,version:'20.6.10',coverage(){const {width:w,height:h}=layer,a=lc.getImageData(0,0,w,h).data;let holes=0,opaque=0,partial=0;for(let x=0;x<w;x++){let first=-1,last=-1;for(let y=0;y<h;y++){const v=a[(y*w+x)*4+3];if(v){if(first<0)first=y;last=y;opaque+=v===255;partial+=v!==255;}}for(let y=first+1;y<last;y++)if(!a[(y*w+x)*4+3])holes++;}return{holes,opaque,partial,w,h};}};
 })();
