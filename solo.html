@@ -592,9 +592,12 @@ function paint195(cx,cy,t,pitch,roll,yaw,force,profile,gold){
  const wing=s=>{const flex=flex206(s);const tip=s*102;
  const leading=[[s*1,5,0],[s*25,4.5,.7],[s*68,2,flex*.5],[tip,-1,flex]],trailing=[[s*101,-3,flex],[s*68,-4.2,flex*.5],[s*25,-6,.7],[s*1,-6,0]];
  shape([...leading,...trailing],'#d3dfe4');shape([[s*1,-1,.15],[s*25,-1,.8],[s*68,-.6,flex*.5],[tip,-1,flex],...trailing],'#91a7b8');edge(leading,'#fafdf5');edge([[s*24,-5.9,.7],[s*68,-4.1,flex*.5],[s*98,-3,flex]],'#6e899d');shape([[s*96,.1,flex],[tip,-1,flex],[s*101,-3,flex],[s*96,-2.7,flex]],'#d38257');};
- // V20.6.2: retain the original LAK-12 planform and side silhouette.
+ // V20.6.3: retain V20.6.2 geometry, with a consistent optical projection.
  // Shared body-axis roll is used by every surface, including the canopy.
- const camera=(x,y,z)=>{const xx=x*cr-z*sr,zz=x*sr+z*cr;return xx*view+(y*cp-zz*sp)*side;};
+ // Camera-facing direction is the exact normal of the two screen-projection rows,
+ // including pitch, yaw and the original small vertical perspective shear.
+ const tilt=.045*(1-profile);
+ const camera=(x,y,z)=>{const xx=x*cr-z*sr,zz=x*sr+z*cr,yy=y*cp-zz*sp,h=y*sp+zz*cp;return xx*view+yy*side+h*view*tilt;};
  const mixColor=(a,b,f)=>{const aa=hexRGB(gold?(palette195[a]||a):a),bb=hexRGB(gold?(palette195[b]||b):b),s=v16Scene,w=(s.dusk*.23+s.dawn*.12)*s.warm;return rgb(mix(mix(aa,bb,f),[255,178,104],w));};
  const signed=p=>{const q=p.map(v=>project(...v));let a=0;for(let i=0;i<q.length;i++){const j=(i+1)%q.length;a+=(q[i][0]-cx)*(q[j][1]-cy)-(q[j][0]-cx)*(q[i][1]-cy);}return a;};
  // The T-tail keeps its original outline, with independently lit upper/lower faces.
@@ -637,9 +640,18 @@ function paint195(cx,cy,t,pitch,roll,yaw,force,profile,gold){
  const glassAngle=(y,u)=>baseAngle(y)+u*(Math.PI-2*baseAngle(y));
  const glassClip=(y,u)=>Math.min(limb(y,true),glassAngle(y,u));
  ribbon(glassY,y=>glassClip(y,0),y=>glassClip(y,1),'#274761');
- // Narrow original-style blue highlight wraps with the glazing, not with the screen.
+ // The glazing is a curved physical surface, not a screen-facing sticker.
+ // Paint contiguous bands fixed to its cross-section: side glass, crown and
+ // the original blue reflection. The optical limb clips them during roll.
+ // These bands use the same actual roll as both wings (no extra angle or delay).
+ const glassBand=(ys,lo,hi,col)=>ribbon(ys,y=>glassClip(y,lo),y=>glassClip(y,hi),col);
+ glassBand(glassY,.16,.84,'#3d647e');
+ glassBand(glassY,.33,.67,'#5b879f');
  const shineY=[15,17,18,20,23,25];
- ribbon(shineY,y=>glassClip(y,.26),y=>glassClip(y,.46),'#8ab7cf');
+ glassBand(shineY,.39,.57,'#8ab7cf');
+ // A near-side window frame remains attached to the physical lower glass edge.
+ // Its contrast with the moving crown makes small banks visible, too.
+ glassBand(glassY,0,.07,'#274761');
  // Retain the old narrow highlight and dark side seam without a static, flat cockpit.
  edge([-23,-4,10].map(y=>skin(y,0)),'#566f85');
  edge(glassY.map(y=>skin(y,glassClip(y,0))),'#708ca1');
