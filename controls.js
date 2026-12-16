@@ -1,6 +1,6 @@
 /* V17: themed selectors without operating-system popup menus. Native selects
    remain the source of truth for all existing game logic and validation. */
-(()=>{let active=null;const els=[];const tr=(de,en)=>window.gameLanguage?.()==='en'?en:de;
+(()=>{if(new URLSearchParams(location.search).has('viewer'))return;let active=null;const els=[];const tr=(de,en)=>window.gameLanguage?.()==='en'?en:de;
 const labelFor=s=>({ 'round-count':tr('Runden','Rounds'),'player-count':tr('Spieleranzahl','Player count'),'biome-mode':tr('Biom-Modus','Biome mode'),'biome-fixed':tr('Biom','Biome') }[s.id]||s.getAttribute('aria-label')||tr('Auswahl','Selection'));
 function close(focus=false){if(!active)return;const a=active;active=null;a.popup.remove();a.b.setAttribute('aria-expanded','false');if(focus)a.b.focus();}
 function sync(e){const {s,b,text}=e,option=s.selectedOptions[0],value=option?.textContent||'–';if(text.textContent!==value)text.textContent=value;if(b.disabled!==s.disabled)b.disabled=s.disabled;b.title=value;const label=labelFor(s)+': '+value;if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);}
