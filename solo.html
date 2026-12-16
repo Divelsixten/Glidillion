@@ -125,7 +125,7 @@ body:not([data-screen=game]) .primary,body:not([data-screen=game]) .secondary{bo
 <section class="panel finish" hidden="" id="finish"><span class="eyebrow">FLUG ABGESCHLOSSEN</span><h1 id="finish-title" tabindex="-1">Dein Flug</h1><div class="final-score"><strong id="final-total">0</strong><span id="final-max"></span></div><div hidden="" id="leaderboard"></div><h2>Flugprotokoll</h2><ol class="summary" id="summary"></ol><button class="primary" id="replay">Neues Spiel / Einstellungen <span aria-hidden="true">↻</span></button></section>
 <footer><span>1 IN A WINDILLION / WISSEN ÜBER DEN WOLKEN</span><span>LOCAL EDITION</span></footer>
 </main>
-<script src="spelling.js?v=20.6"></script><script src="pool.js?v=20.6"></script><script src="flags.js?v=20.6"></script><script src="account20.js?v=20.6"></script><script src="ai.js?v=20.6"></script><script src="environment.js?v=20.6.8"></script><script src="rainforest.js?v=17.11"></script><script src="autumn.js?v=17.11"></script><script src="mixed.js?v=17.11"></script><script src="traffic.js?v=18.6.9"></script><script src="airframe2067.js?v=20.6.10"></script><script src="scenery.js?v=20.6.8"></script><script src="questions.js?v=20.6"></script><script src="review.js?v=20.6"></script><script src="controls.js?v=17.11"></script><script>'use strict';
+<script src="spelling.js?v=20.6"></script><script src="pool.js?v=20.6"></script><script src="flags.js?v=20.6"></script><script src="account20.js?v=20.6"></script><script src="ai.js?v=20.6"></script><script src="environment.js?v=20.6.11"></script><script src="rainforest.js?v=17.11"></script><script src="autumn.js?v=17.11"></script><script src="mixed.js?v=17.11"></script><script src="traffic.js?v=18.6.9"></script><script src="airframe2067.js?v=20.6.10"></script><script src="scenery.js?v=20.6.11"></script><script src="questions.js?v=20.6"></script><script src="review.js?v=20.6"></script><script src="controls.js?v=17.11"></script><script>'use strict';
 
 function toneMeta(score){const en=window.gameLanguage?.()==='en';const names=en?['INVALID','OBVIOUS','FAMILIAR','UNUSUAL','RARE','VERY RARE','1 IN A WINDILLION']:['FALSCH','OFFENSICHTLICH','BEKANNT','UNGEWÖHNLICH','SELTEN','EXTREM SELTEN','1 IN A WINDILLION'];const i=score<=0?0:score<=20?1:score<=40?2:score<=60?3:score<=80?4:score<100?5:6;return [names[i],rarityColors[i]];}
 function styleResult(score,answer,meters){const [label,tone]=toneMeta(score);document.documentElement.style.setProperty('--rarity',tone);$('verdict').textContent=label;$('round-score').textContent=`${score}/100 · ${meters>0?'+':''}${Math.round(meters)} m ${meters>0?'↑':meters<0?'↓':'·'}`;$('given-answer').textContent=answer?`“${answer}”`:(window.gameLanguage?.()==='en'?'No valid answer':'Keine gültige Antwort');$('round-score').style.color=tone;$('given-answer').style.color=tone;const seg=$('segments').children[round];if(seg){seg.classList.add('done');seg.style.setProperty('--answer-tone',tone);}}
@@ -275,7 +275,7 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=x=>{x=clamp(x);return x*
 const rand=i=>{const x=Math.sin(i*127.1+91.7)*43758.5453;return x-Math.floor(x)};
 const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t)),rgb=a=>`rgb(${a.join(',')})`;
 function altitudeDelta(s){const v=[0,100,200,300,400,525,650,825,1000,1250,1500,1850,2200,2650,3100,3700,4300,5050,5800,6700,7800];const k=Math.max(0,Math.min(20,(Number(s)||0)/5));return Math.round(v[Math.floor(k)]+(v[Math.ceil(k)]-v[Math.floor(k)])*(k%1));}
-function altitudeFor(results){return (results||[]).reduce((a,r)=>clamp(a+(r.reason==='api-error'?0:altitudeDelta(r.score)),0,32000),0);}
+function altitudeFor(results){return (results||[]).reduce((a,r)=>clamp(a+(r.reason==='api-error'?0:altitudeDelta(r.score)),0,100000),0);}
 // Align to a true side profile before changing altitude, then ease back to cruising.
 const ALIGN_MS=1250, RECOVER_MS=1700;
 let climbProfile=0,alignStart=0,alignFrom=0,recoverStart=0,aligning=false,recovering=false,climbActive=false,sinkStart=0,sinkDuration=0;
@@ -287,7 +287,7 @@ function advanceDepth(now){
  return u;
 }
 function setDive(value,instant=false,score=null){
- value=clamp(Number(value)||0,0,32000);const now=performance.now();advanceDepth(now);
+ value=clamp(Number(value)||0,0,100000);const now=performance.now();advanceDepth(now);
  if(value===targetDepth&&!instant){if(score!==null&&!climbActive&&!aligning){flightScore=score;sinkDuration=0;windUntil=now+4200;if(score===0&&!reduce){sinkStart=now;sinkDuration=2300;}}return;}
  if(score!==null){flightScore=score;sinkDuration=0;}
  fromDepth=depth;targetDepth=value;recovering=false;aligning=false;climbActive=false;
@@ -301,9 +301,9 @@ addEventListener('resize',resizeSea);resizeSea();
 function rect(x,y,w,h,c){ctx.fillStyle=v16Shade(c);ctx.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));}
 function poly(points,c){ctx.fillStyle=v16Shade(c);ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(Math.round(x),Math.round(y)):ctx.moveTo(Math.round(x),Math.round(y)));ctx.closePath();ctx.fill();}
 function line(points,c,width=1){ctx.strokeStyle=v16Shade(c);ctx.lineWidth=width;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(Math.round(x),Math.round(y)):ctx.moveTo(Math.round(x),Math.round(y)));ctx.stroke();}
-const palettes=[[0,[119,177,189],[226,222,174]],[900,[92,157,188],[205,223,218]],[2800,[67,126,184],[184,216,229]],[5500,[48,94,157],[160,196,225]],[9500,[23,48,103],[114,157,210]],[14000,[9,18,52],[70,106,169]],[22000,[4,10,28],[35,66,127]],[32000,[2,5,17],[18,33,80]]];
+const palettes=[[0,[119,177,189],[226,222,174]],[900,[92,157,188],[205,223,218]],[2800,[67,126,184],[184,216,229]],[5500,[48,94,157],[160,196,225]],[9500,[23,48,103],[114,157,210]],[14000,[9,18,52],[70,106,169]],[22000,[4,10,28],[35,66,127]],[32000,[2,5,17],[18,33,80]],[50000,[1,3,10],[8,15,35]],[85000,[0,1,5],[2,6,15]],[100000,[0,0,3],[1,3,9]]];
 function skyColors(a){let i=palettes.findIndex(p=>p[0]>a);if(i<0)i=palettes.length-1;i=Math.max(1,i);const l=palettes[i-1],r=palettes[i],f=ease((a-l[0])/(r[0]-l[0]));return [mix(l[1],r[1],f),mix(l[2],r[2],f)];}
-function zone(a){return a<220?activeBiome.label.toUpperCase():a<3000?'UNTERE TROPOSPHÄRE':a<12000?'WOLKENSCHICHT':a<22000?'STRATOSPHÄRE':'HOHE STRATOSPHÄRE';}
+function zone(a){return a<220?activeBiome.label.toUpperCase():a<3000?'UNTERE TROPOSPHÄRE':a<12000?'WOLKENSCHICHT':a<50000?'STRATOSPHÄRE':a<85000?'MESOSPHÄRE':a<100000?'THERMOSPHÄRE':'KÁRMÁN-LINIE';}
 function mountain(x,y,w,h,base,light,snow,seed){let top=[];for(let i=0;i<=16;i++){let f=i/16,v=Math.sin(f*Math.PI)**.85*(.65+.22*Math.sin(i*1.74+seed)+.16*rand(i+seed));top.push([x+f*w,y-h*v]);}poly([[x,y],...top,[x+w,y],[x+w,H],[x,H]],base);for(let i=1;i<top.length-1;i+=2){let [px,py]=top[i];poly([[px,py],[px+w*.045,py+h*.16],[px+w*.13,y+h*.1],[px-w*.075,y+h*.09]],light);if(snow){poly([[px,py],[px+w*.026,py+h*.10],[px+w*.04,py+h*.25],[px-w*.012,py+h*.17],[px-w*.04,py+h*.22]],snow);}}}
 function ridge(y,h,seed,base,light,snow,travel=0){
  const step=W*.20,first=Math.floor(travel/step)-2,last=Math.ceil((travel+W)/step)+2;
@@ -714,4 +714,4 @@ $('topics-all').onclick=()=>{document.querySelectorAll('#topic-grid input').forE
 $('topics-none').onclick=()=>{document.querySelectorAll('#topic-grid input').forEach(x=>x.checked=false);updateTopics();};
 $('topic-search').addEventListener('input',()=>{const q=$('topic-search').value.trim().toLocaleLowerCase('de');document.querySelectorAll('#topic-grid .topic-option').forEach(x=>x.hidden=!x.querySelector('input').value.toLocaleLowerCase('de').includes(q));});
 updateTopics();
-</script><div id="ai-progress" aria-live="polite" style="position:fixed;bottom:4px;left:8px;z-index:100;color:white;background:#142536;padding:4px;font:12px sans-serif;max-width:90%;pointer-events:none"></div><div id="build2067" style="position:fixed;right:8px;bottom:5px;z-index:999;pointer-events:none;font:10px monospace;color:#d2e4f1;opacity:.65">V20.6.10 – Renderer prüfen</div><script>document.getElementById("build2067").textContent=typeof Airframe2067!=="undefined"&&Airframe2067.version==="20.6.10"&&typeof sceneryBuild2067!=="undefined"&&sceneryBuild2067==="20.6.7"?"V20.6.10 · Renderer OK":"V20.6.10 · Renderer fehlt";</script></body></html>
+</script><div id="ai-progress" aria-live="polite" style="position:fixed;bottom:4px;left:8px;z-index:100;color:white;background:#142536;padding:4px;font:12px sans-serif;max-width:90%;pointer-events:none"></div><div id="build2067" style="position:fixed;right:8px;bottom:5px;z-index:999;pointer-events:none;font:10px monospace;color:#d2e4f1;opacity:.65">V20.6.11 – Renderer prüfen</div><script>document.getElementById("build2067").textContent=typeof Airframe2067!=="undefined"&&Airframe2067.version==="20.6.10"&&typeof sceneryBuild2067!=="undefined"&&sceneryBuild2067==="20.6.7"?"V20.6.11 · Renderer OK":"V20.6.11 · Renderer fehlt";</script></body></html>
