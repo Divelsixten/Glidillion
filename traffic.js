@@ -1,47 +1,192 @@
-/* 1 IN A WINDILLION 18.4 — orthographic traffic and independent exhaust trails. */
+/* Windillion V19.2.3 — calmer background air traffic with slow balloons, full paragliders and Mil Mi-6 helicopter. */
 const V184Traffic=(()=>{
-const liveries={a330:[['SWISS','#c72d3b','#ffffff'],['Lufthansa','#172d50','#ffffff'],['Delta','#243e69','#d32c43'],['Qatar','#782d50','#e8e8e8'],['Cathay Pacific','#176e72','#ffffff'],['Turkish Airlines','#c92c39','#ffffff'],['KLM','#42a8df','#ffffff'],['Air France','#233b76','#e83d46']],a380:[['Singapore Airlines','#183c63','#d6ad59'],['Emirates','#c8323b','#27804e'],['British Airways','#233e78','#c93443'],['Qantas','#d32d3b','#ffffff'],['Lufthansa','#172d50','#ffffff'],['Etihad','#a58a58','#e5d4a7'],['Korean Air','#76bde0','#d83b4b'],['ANA','#235aa6','#70b6e2']],il76:[['Volga-Dnepr','#245c99','#e5b347'],['Silk Way','#254e83','#e6a64c'],['Ilyushin','#477ca8','#ffffff'],['Cargo','#647b87','#d6e0e4']],lear:[['Executive','#263d62','#c5a16b'],['Silver','#687f91','#d7e0e8'],['Burgundy','#743346','#d7ad83'],['Midnight','#1e344f','#78b6c9'],['Classic','#325e91','#bfcbd5']]};
-const types=['a330','il76','a380','lear'], pick=a=>a[Math.floor(Math.random()*a.length)], random=(a,b)=>a+Math.random()*(b-a);let jet=null,wait=random(8,28),trails=[];
-function sprite(c,type,l){if(type!=='lear')return detailed(c,type,l);const [name,tail,accent]=l,wide=type==='a380',cargo=type==='il76',small=type==='lear',L=wide?150:cargo?125:small?108:142,top=wide?-13:cargo?-10:-6,bot=wide?13:cargo?11:7;const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)},p=(pts,col)=>{c.fillStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
-p([[9,top+2],[5,top-23],[15,top-23],[19,top-18],[24,top-10],[36,top+2]],tail);if(cargo||small)r(0,top-24,27,3,'#d9e1e6');if(name==='SWISS'){r(10,top-20,3,13,'#fff');r(6,top-15,11,3,'#fff')}else{p([[9,top-20],[15,top-18],[23,top-9],[15,top-12]],accent)}
-p([[0,1],[7,-2],[18,top+2],[31,top],[L-22,top],[L-12,top+2],[L-5,top+6],[L,2],[L-2,bot-3],[L-8,bot],[26,bot],[12,bot-3],[0,4]],'#eef1ef');p([[7,4],[L-2,4],[L-8,bot],[26,bot],[12,bot-3]],'#b0bfcb');r(10,top+3,16,2,'#c4d0da');if(wide||cargo||small){r(16,bot-5,L-20,2,tail);r(16,bot-7,L-20,1,accent)}
-if(!cargo){for(let x=small?36:27;x<L-20;x+=small?8:4){r(x,top+3,2,2,'#40576c');if(wide)r(x,0,2,2,'#40576c')}}else{r(L-10,5,6,3,'#40576c');r(L-7,5,1,3,'#b7c6d0')}
-p([[L-16,top+2],[L-10,top+3],[L-5,top+7],[L-12,top+7]],'#344d62');const wingY=cargo?top+1:bot-3;p([[L*.58,wingY],[L*.49,wingY+5],[L*.24,wingY+7],[L*.22,wingY+5],[L*.40,wingY]],'#a0b2c1');
-const engines=small?[[16,-5]]:wide||cargo?[[L*.32,wingY+8],[L*.46,wingY+11]]:[[L*.43,wingY+7]];for(const [x,y] of engines){r(x,y-3,8,4,'#8fa4b4');p([[x,y],[x+15,y],[x+18,y+2],[x+18,y+7],[x+15,y+9],[x,y+9],[x-2,y+6],[x-2,y+2]],'#dce4e9');r(x+15,y+2,3,5,'#43596b');r(x,y+7,15,2,'#9bafbf')}
-if(!small){c.fillStyle=tail;c.font='bold 5px sans-serif';c.fillText(name,L*.56,wide?bot-8:bot-1)}return {L,engines};}
-function detailed(c,type,l){
-const [name,tail,accent]=l, A=type==='a330', B=type==='a380', C=type==='il76', L=A?142:B?166:125, t=A?-6:B?-9:-8,b=A?6:B?9:9;
-const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)},p=(pts,col)=>{c.fillStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
-const base=name==='KLM'?'#55b9e7':name==='Korean Air'?'#a2d9ed':name==='Etihad'?'#f2e6cc':'#f4f5f3';
-// Tail and far wing, then fuselage, then near wing and nacelles.
-p([[8,t+2],[3,t-22],[13,t-22],[18,t-18],[29,t-3],[39,t+2]],tail);
-if(C)p([[0,t-22],[26,t-22],[34,t-20],[23,t-18],[1,t-19]],'#c8d4dc');
-else p([[0,t-1],[22,t-3],[38,t+1],[15,t+2]],'#9eafbd');
-if(name==='SWISS'){r(10,t-19,3,12,'white');r(6,t-15,11,3,'white')}
-else if(name==='Emirates'){p([[4,t-22],[9,t-22],[15,t-5],[10,t-8]],'#d32b38');p([[10,t-22],[14,t-20],[25,t-4],[18,t-7]],'#16834c');p([[13,t-19],[17,t-15],[28,t-3],[23,t-5]],'#202a32')}
-else if(name==='Qantas'){p([[8,t-16],[13,t-13],[17,t-16],[16,t-10],[23,t-7],[16,t-8],[12,t-11],[9,t-9]],'#fff')}
-else if(name==='Air France'){p([[5,t-22],[9,t-22],[21,t-5],[16,t-5]],'#fff');p([[10,t-22],[13,t-22],[26,t-4],[22,t-4]],accent)}
-else {p([[8,t-19],[14,t-17],[22,t-8],[15,t-11],[12,t-15]],accent);if(name==='Lufthansa'||name==='Turkish Airlines'){c.strokeStyle='#fff';c.lineWidth=1;c.beginPath();c.arc(13,t-14,4,0,Math.PI*2);c.stroke();}}
-const wy=C?t+1:b-2;
-p([[L*.58,wy],[L*.33,wy+1],[L*.18,wy+8],[L*.24,wy+9],[L*.48,wy+5]],'#a0b2c1');
-function engine(x,y,w,h){r(x+3,y-3,w-6,4,'#8498a9');p([[x,y+1],[x+2,y],[x+w-3,y],[x+w,y+2],[x+w,y+h-2],[x+w-3,y+h],[x+2,y+h],[x,y+h-2]],'#dce5e9');r(x+2,y+h-2,w-4,2,'#9bafbe');r(x+w-2,y+2,2,h-4,'#344b5e');r(x+w-3,y+2,1,h-4,'#b9c9d1');}
-if(!A)engine(L*.48,wy+3,C?12:13,6);
-const body=B?[[0,1],[8,-1],[19,-4],[32,-7],[48,-9],[L-36,-9],[L-25,-8],[L-17,-6],[L-10,-4],[L-4,-1],[L,2],[L-2,5],[L-9,8],[L-23,9],[42,9],[25,7],[12,5],[0,3]]:[[0,1],[8,-2],[22,t+1],[35,t],[L-24,t],[L-15,t+1],[L-8,t+3],[L-3,t+5],[L,0],[L-2,b-3],[L-8,b],[25,b],[12,b-2],[0,3]];
-p(body,base);if(C)p([[43,5],[55,6],[83,6],[96,9],[99,11],[91,13],[55,13],[44,10]],'#aebfca');p([[5,3],[L-2,3],[L-8,b],[25,b],[12,b-2]],'#b8c7d1');r(35,t+1,L-60,1,'#ffffff');
-if(name==='KLM'||name==='Korean Air')r(25,1,L-37,2,'#f5f6f4');
-if(C||name==='Singapore Airlines'||name==='ANA'||name==='Delta'||name==='British Airways'){r(24,b-3,L-34,2,tail);r(24,b-4,L-34,1,accent)}
-if(name==='Qatar')p([[0,1],[14,t+1],[26,t],[37,b],[20,b]],'#dedfe2');
-if(!C){for(let x=27;x<L-21;x+=3){r(x,t+3,1.5,1.5,'#344c60');if(B)r(x,1,1.5,1.5,'#344c60')}for(let x of [23,54,L-39,L-21]){r(x,t+2,2,B?12:5,'#bac7cf');r(x+1,t+3,1,B?10:3,'#f6f7f6')}}else{r(25,t+2,2,5,'#8598a7');r(30,t+2,1,5,'#8598a7');p([[L-12,3],[L-3,2],[L-5,6],[L-12,7]],'#354d60');r(L-8,3,1,3,'#c4d2db');r(L-11,4,1,3,'#c4d2db');}
-p([[L-17,t+2],[L-10,t+3],[L-5,t+5],[L-7,t+6],[L-15,t+5]],'#263f53');r(L-11,t+3,1,3,'#c3d1d9');
-// near wing swept aft, high-mounted on the freighter
-p([[L*.62,wy],[L*.51,wy+3],[L*.27,wy+10],[L*.19,wy+10],[L*.23,wy+7],[L*.43,wy]],'#8da4b5');p([[L*.60,wy],[L*.43,wy+2],[L*.24,wy+8],[L*.28,wy+8],[L*.53,wy+3]],'#d4dfe5');
-if(!C)p([[L*.19,wy+10],[L*.18,wy+5],[L*.21,wy+5],[L*.24,wy+9]],tail);
-const engines=A?[[L*.43,wy+5]]:[[L*.30,wy+8],[L*.45,wy+5]];for(const [x,y] of engines)engine(x,y,A?17:C?13:15,A?9:7);
-// Airline titles are kept clear of the cockpit and window rows.
-c.fillStyle=name==='Emirates'?'#a77b31':tail;c.font=`bold ${B?5:C?5:4}px sans-serif`;c.fillText(name,C?79: L*.53,B?-1:C?0:t+2,C?32: L*.40);
-return {L,engines};}
+const random=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let actors=[];
+let spawnWait=random(6,14);
 
-function draw(c,W,H,depth,dt,s,enabled){if(!enabled||depth<9000||depth>12000){jet=null;trails=[];wait=random(8,28);return}const night=s.night||0;wait-=dt;if(!jet&&wait<=0){const type=pick(types),scale=Math.min(W/700,H/340)*({a330:.82,il76:.73,a380:.42,lear:.53}[type])*random(.85,1.12);jet={type,l:pick(liveries[type]),x:-160*scale,y:H*random(.09,.63),scale,speed:W*random(.16,.27)*(type==='a380'?.65:1),emit:0,ttl:random(8,22)};}
-for(const p of trails){p.age+=dt;p.x-=W*.045*dt;p.y+=p.drift*dt;const f=p.age/p.ttl;if(f>=1)continue;c.globalAlpha=(1-f)*p.alpha*(1-night*.8);c.fillStyle=s.dusk>.35?'#f1d6b9':'#e0ebf5';const h=p.scale*(1.4+f*8);c.fillRect(p.x,p.y-h/2,p.width+1,h)}trails=trails.filter(p=>p.age<p.ttl&&p.x+p.width>0).slice(-1600);c.globalAlpha=1;
-if(jet){const j=jet;j.x+=j.speed*dt;c.save();c.translate(Math.round(j.x),Math.round(j.y));c.scale(j.scale,j.scale);const alpha=j.type==='a380'?.55:.82;c.globalAlpha=alpha*(1-night*.68);const spec=sprite(c,j.type,j.l);c.globalAlpha=alpha;if(night>.4&&Math.floor(performance.now()/180)%9===0){c.fillStyle='#fff';c.fillRect(spec.L-3,1,2,2);c.fillStyle='#e35a50';c.fillRect(5,-10,2,2)}c.restore();j.emit+=dt;if(j.emit>=.045){const elapsed=j.emit;j.emit=0;if((typeof weather206==='undefined'?65:weather206?.humidity??65)>45)for(const [x,y] of spec.engines)trails.push({x:j.x+(x-2)*j.scale-j.speed*elapsed,y:j.y+(y+4)*j.scale,age:0,ttl:j.ttl,scale:j.scale,width:(j.speed+W*.045)*elapsed+2,alpha:alpha*.55,drift:random(-.7,.7)})}if(j.x>W+40){jet=null;wait=random(15,50)}}}
-return {draw,sprite,liveries};})();
+function reset(){actors=[];spawnWait=random(6,14)}
+
+function spawn(W,H){
+  const heliCount=actors.filter(a=>a.kind==='mi6').length;
+  const paraCount=actors.filter(a=>a.kind==='paraglider').length;
+  const roll=Math.random();
+  let kind='balloon';
+  if(roll>.72 && heliCount<1) kind='mi6';
+  else if(roll>.36 && paraCount<2) kind='paraglider';
+
+  if(kind==='balloon'){
+    const scale=Math.min(W/700,H/340)*random(.22,.34);
+    actors.push({
+      kind,
+      x:random(W*.08,W*.92),
+      y:H*random(.56,.82),
+      vx:W*random(-.0025,.0025),
+      vy:-H*random(.0028,.0062),
+      scale,
+      alpha:random(.42,.58),
+      ttl:random(28,52),
+      age:0,
+      body:pick([
+        ['#d34b42','#f7d56a','#a02c30'],
+        ['#457dcf','#f4f2e6','#204d84'],
+        ['#c95c2c','#f7e08e','#7b3c1c'],
+        ['#6b9c51','#f3e7bc','#426335']
+      ])
+    });
+  }
+  else if(kind==='paraglider'){
+    const dir=Math.random()<.5?1:-1;
+    const scale=Math.min(W/700,H/340)*random(.18,.24);
+    actors.push({
+      kind,
+      dir,
+      x:dir>0?-90*scale:W+90*scale,
+      y:H*random(.24,.58),
+      vx:dir*W*random(.010,.019),
+      vy:H*random(-.002,.0015),
+      wave:random(0,Math.PI*2),
+      scale,
+      alpha:random(.45,.6),
+      ttl:random(24,40),
+      age:0,
+      canopy:pick([
+        ['#f05b68','#9e2232'],
+        ['#4e8fd1','#23588f'],
+        ['#f1b544','#a66c13'],
+        ['#69a861','#3b6e37']
+      ])
+    });
+  }
+  else if(kind==='mi6'){
+    const dir=Math.random()<.5?1:-1;
+    const scale=Math.min(W/700,H/340)*random(.28,.4);
+    actors.push({
+      kind,
+      dir,
+      x:dir>0?-170*scale:W+170*scale,
+      y:H*random(.20,.46),
+      vx:dir*W*random(.022,.036),
+      vy:H*random(-.0006,.0006),
+      scale,
+      alpha:random(.68,.82),
+      ttl:random(18,30),
+      age:0,
+      body:pick([
+        ['#7f8d93','#56646a','#a6b3b7'],
+        ['#8f9186','#64685d','#bcc1b3'],
+        ['#6e7e89','#44505a','#95a6b1']
+      ]),
+      rotor:random(0,Math.PI*2)
+    });
+  }
+}
+
+function drawBalloon(c,a){
+  const [main,highlight,shadow]=a.body;
+  c.save();
+  c.translate(Math.round(a.x),Math.round(a.y));
+  c.scale(a.scale,a.scale);
+  c.globalAlpha=a.alpha;
+  const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+  const p=(pts,col)=>{c.fillStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
+  // Far background hot-air balloon with clear envelope and basket.
+  p([[0,-44],[11,-42],[20,-36],[26,-27],[28,-18],[27,-10],[24,-1],[18,8],[10,14],[0,16],[-11,14],[-19,9],[-24,1],[-27,-10],[-28,-18],[-26,-28],[-20,-36],[-11,-42]],main);
+  p([[0,-41],[8,-39],[15,-32],[19,-24],[21,-16],[20,-7],[17,0],[12,6],[6,10],[0,11]],highlight);
+  p([[0,-44],[-11,-42],[-20,-36],[-26,-27],[-28,-18],[-27,-10],[-24,-1],[-20,6],[-13,11],[-6,14],[0,16]],shadow);
+  r(-1,-41,2,56,'rgba(255,240,190,0.45)');
+  r(-14,-34,2,44,'rgba(255,240,190,0.25)');
+  r(12,-33,2,42,'rgba(255,240,190,0.22)');
+  // Cables + basket.
+  r(-9,14,1,10,'#836346'); r(8,14,1,10,'#836346'); r(-3,15,1,10,'#836346'); r(2,15,1,10,'#836346');
+  r(-9,24,18,8,'#8b633f'); r(-8,25,16,1,'#d9ba85'); r(-8,28,16,1,'#6e4c2e');
+  c.restore();
+}
+
+function drawParaglider(c,a,time){
+  const [main,shadow]=a.canopy;
+  c.save();
+  c.translate(Math.round(a.x),Math.round(a.y + Math.sin(time*1.2+a.wave)*3));
+  c.scale(a.scale*a.dir,a.scale);
+  c.globalAlpha=a.alpha;
+  const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+  const p=(pts,col)=>{c.fillStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
+  // Full paraglider: canopy + lines + pilot, never a detached pilot.
+  p([[-30,-18],[-24,-22],[-15,-26],[-4,-28],[9,-28],[19,-25],[28,-21],[31,-16],[24,-14],[12,-12],[-1,-11],[-14,-12],[-25,-14]],main);
+  p([[-2,-28],[9,-28],[19,-25],[28,-21],[31,-16],[24,-14],[11,-13],[2,-14]],shadow);
+  for(const x of [-18,-9,0,9,18]){r(x,-12,1,17,'rgba(255,255,255,0.55)')}
+  r(-1,5,2,8,'#2d3845');
+  r(-4,11,8,4,'#51606e');
+  r(-5,14,3,8,'#2d3845'); r(2,14,3,8,'#2d3845');
+  r(-9,10,5,2,'#2d3845'); r(4,10,5,2,'#2d3845');
+  r(-2,2,4,4,'#c8a17e');
+  c.restore();
+}
+
+function drawMi6(c,a,time){
+  const [body,dark,light]=a.body;
+  c.save();
+  c.translate(Math.round(a.x),Math.round(a.y + Math.sin(time*.9+a.rotor)*2));
+  c.scale(a.scale*a.dir,a.scale);
+  c.globalAlpha=a.alpha;
+  const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+  const p=(pts,col)=>{c.fillStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()};
+  // Stylised but recognisable Mil Mi-6 side view: bulky fuselage, side wings, big rotor and tail boom.
+  p([[-56,-2],[-44,-10],[-26,-14],[-8,-14],[9,-13],[22,-11],[34,-8],[47,-5],[54,-2],[58,2],[58,8],[52,12],[41,15],[20,16],[-10,16],[-28,15],[-43,12],[-54,8],[-59,3]],body);
+  p([[-35,-12],[-18,-13],[0,-13],[14,-12],[28,-9],[34,-7],[22,-4],[2,-3],[-18,-4],[-31,-6],[-40,-9]],light);
+  p([[48,-4],[76,-2],[103,0],[111,2],[108,5],[97,6],[82,6],[65,6],[53,5]],body);
+  p([[102,0],[110,1],[116,3],[111,5],[104,4]],dark);
+  // Main rotor mast and disc.
+  r(-2,-26,4,15,dark);
+  const blur=.55+.18*Math.sin(time*28);
+  c.globalAlpha=a.alpha*.45*blur;
+  r(-54,-30,110,2,'#c5d2d9');
+  r(-44,-32,88,1,'#dbe6eb');
+  c.globalAlpha=a.alpha;
+  // Rotor blades (five-blade impression).
+  for(const y of [-30,-29,-28]) r(-3,y,6,1,dark);
+  // Cockpit glazing.
+  p([[-54,-1],[-47,-7],[-39,-9],[-30,-9],[-28,-4],[-33,1],[-43,3],[-52,2]],'#5d7685');
+  r(-45,-5,6,2,'#9ec0ce'); r(-37,-6,5,2,'#9ec0ce');
+  // Window row.
+  for(let x=-14;x<42;x+=8) r(x,-5,4,2,dark);
+  // Side wings / stubs.
+  p([[3,1],[-14,8],[-26,10],[-18,3],[-4,-1]],dark);
+  p([[18,0],[5,6],[26,8],[34,4],[30,1]],dark);
+  // Landing gear.
+  r(-28,14,3,7,dark); r(26,13,3,8,dark); r(-35,20,18,2,dark); r(20,20,18,2,dark);
+  // Tail rotor hint.
+  r(109,-2,1,10,dark); r(104,2,10,1,'#c8d4d9'); r(108,-2,1,9,'#c8d4d9');
+  c.restore();
+}
+
+function stepActor(a,dt){
+  a.age+=dt;
+  a.x+=a.vx*dt;
+  a.y+=a.vy*dt;
+}
+
+function alive(a,W,H){
+  if(a.age>a.ttl) return false;
+  const margin=140*a.scale;
+  if(a.kind==='balloon') return a.y>-120*a.scale && a.x>-margin && a.x<W+margin;
+  return a.x>-margin && a.x<W+margin && a.y>-80*a.scale && a.y<H+80*a.scale;
+}
+
+function draw(c,W,H,depth,dt,s,enabled){
+  if(!enabled || depth<3500 || depth>14000){reset(); return}
+  const time=performance.now()/1000;
+  spawnWait-=dt;
+  if(spawnWait<=0 && actors.length<3){spawn(W,H); spawnWait=random(7,16)}
+  actors.sort((a,b)=>a.scale-b.scale);
+  for(const a of actors){
+    stepActor(a,dt);
+    if(a.kind==='balloon') drawBalloon(c,a);
+    else if(a.kind==='paraglider') drawParaglider(c,a,time);
+    else drawMi6(c,a,time);
+  }
+  actors=actors.filter(a=>alive(a,W,H));
+}
+
+return {draw,sprite:()=>({}),liveries:{}};
+})();
