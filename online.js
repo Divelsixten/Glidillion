@@ -1,7 +1,7 @@
 /* Host-authoritative room; guests never load the model. */
-(()=>{let peer,conn,hostMode=false,room,seq=0;const pending=new Map(),players=new Map(),history=[];try{const h=JSON.parse(localStorage.getItem('glidillion-history')||'[]');if(Array.isArray(h))history.push(...h.filter(x=>typeof x==='string').slice(-500));}catch{}let game={phase:'lobby',id:0,round:0,rounds:10,categories:[],prepared_count:0};const now=()=>Date.now()/1000,fail=(m,status=409)=>{throw Object.assign(Error(m),{status})};const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();function altitudeDelta(s){const v=[0,100,200,300,400,525,650,825,1000,1250,1500,1850,2200,2650,3100,3700,4300,5050,5800,6700,7800];const k=Math.max(0,Math.min(20,(Number(s)||0)/5));return Math.round(v[Math.floor(k)]+(v[Math.ceil(k)]-v[Math.floor(k)])*(k%1));}const delta=altitudeDelta;const alt=p=>Math.min(100000,p.results.reduce((a,r)=>a+delta(r.score),0));
+(()=>{let peer,conn,hostMode=false,room,seq=0;const pending=new Map(),players=new Map(),history=[];try{const h=JSON.parse(localStorage.getItem('glidillion-history')||'[]');if(Array.isArray(h))history.push(...h.filter(x=>typeof x==='string').slice(-500));}catch{}let game={phase:'lobby',id:0,round:0,rounds:10,categories:[],prepared_count:0};const now=()=>Date.now()/1000,fail=(m,status=409)=>{throw Object.assign(Error(m),{status})};const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();function altitudeDelta(s){const v=[0,100,200,300,400,525,650,825,1000,1200,1400,1650,1900,2200,2500,2900,3300,3800,4300,4900,5500];const k=Math.max(0,Math.min(20,(Number(s)||0)/5));return Math.round(v[Math.floor(k)]+(v[Math.ceil(k)]-v[Math.floor(k)])*(k%1));}const delta=altitudeDelta;const alt=p=>Math.min(100000,p.results.reduce((a,r)=>a+delta(r.score),0));
 function scoreFor(v){return window.v17Score(v);}
-function result(p,valid=false,score=0,answer='',corrected_answer=null,comment='Zeit abgelaufen. Abwind.',assessment=null){const before=alt(p),r={attempts:p.attempts,reason:comment.startsWith("Übersprungen")?"skip":"",valid,score,answer,corrected_answer,comment,assessment,review_attempts:(p.reviewAttempts||[]).slice(),category:game.categories[game.round].category};W19.record(game.categories[game.round],[p.uid],r,game.limit-(p.status==="answering"?Math.max(0,p.deadline-now()):p.remaining));p.results.push(r);r.altitude_delta=alt(p)-before;p.total=alt(p);Object.assign(p,{status:'done',remaining:0,result:r,note:'',proposal:null});}
+function result(p,valid=false,score=0,answer='',corrected_answer=null,comment='Zeit abgelaufen. Abwind.',assessment=null){const before=alt(p),r={attempts:p.attempts,reason:p.reason||"",valid,score,answer,corrected_answer,comment,assessment,review_attempts:(p.reviewAttempts||[]).slice(),category:game.categories[game.round].category};W19.record(game.categories[game.round],[p.uid],r,game.limit-(p.status==="answering"?Math.max(0,p.deadline-now()):p.remaining));p.results.push(r);r.altitude_delta=alt(p)-before;p.total=alt(p);Object.assign(p,{status:'done',remaining:0,result:r,note:'',proposal:null});}
 
 async function verify197(p,a){
  const id=game.id,r=game.round;
@@ -10,10 +10,10 @@ async function verify197(p,a){
  try{
   const v=await window.checkAnswer197(game.categories[r].category,a,game.language);
   if(!live())return;
-  if(v.valid){submit196(p,v.correction||a);tick();return}
+  if(v.valid){p.inputAnswer=a;submit196(p,v.correction||a);tick();return}
   else{
    p.attempts++;
-   if(p.reviewAttempts.length<20)p.reviewAttempts.push({answer:a,valid:false,score:0});
+   if(p.reviewAttempts.length<20)p.reviewAttempts.push({answer:a,valid:false,score:0,comment:v.comment||""});
    p.note=game.language==='en'?'Incorrect. Try again!':'Nicht richtig – nochmals versuchen!'
   }
  }catch(e){if(!live())return;p.note=game.language==='en'?'Check failed. Submit again.':'Prüfung fehlgeschlagen. Nochmals absenden.'}
@@ -39,7 +39,7 @@ async function grade196(all){
    if(!live.has(p))return;
    const v=scores[i];
    if(p.answer)p.reviewAttempts.push({answer:p.answer,valid:v.valid,score:v.score,assessment:v.assessment});
-   result(p,v.valid,v.score,p.answer,v.corrected_answer,v.comment,v.assessment)
+   result(p,v.valid,v.score,p.inputAnswer||p.answer,v.corrected_answer||(p.inputAnswer&&p.inputAnswer!==p.answer?p.answer:null),v.comment,v.assessment)
   });
   game.phase='round-end'
  }catch(e){
@@ -47,7 +47,7 @@ async function grade196(all){
  }
 }
 function state(p){tick();return {...game,environment:V16env.snapshot(),game:game.id,categories:undefined,plan:undefined,prepared:undefined,host:p.host,name:p.name,total:p.total,scores:p.results.map(r=>r.score),altitude:alt(p),status:p.status,remaining:p.status==='answering'?Math.max(0,p.deadline-now()):p.remaining,note:p.note,suggestion:p.proposal?.answer||null,attempts:p.attempts,result:p.result,category:['playing','round-end'].includes(game.phase)?game.categories[game.round]:null,players:[...players.values()].map(v=>({name:v.name,design:v.design,total:v.total,status:v.status,result:game.phase==='round-end'?v.result:null,results:game.phase==='finish'?v.results:[]}))};}
-function round(){W19.record(game.categories[game.round],[...players.values()].map(p=>p.uid));game.phase='playing';for(const p of players.values())Object.assign(p,{status:'answering',deadline:now()+game.limit,remaining:game.limit,note:'',attempts:0,result:null,proposal:null,reviewAttempts:[]});}
+function round(){W19.record(game.categories[game.round],[...players.values()].map(p=>p.uid));game.phase='playing';for(const p of players.values())Object.assign(p,{status:'answering',deadline:now()+game.limit,remaining:game.limit,note:'',attempts:0,result:null,proposal:null,inputAnswer:null,reviewAttempts:[]});}
 async function generate(repeat=false){game.phase='generating';try{game.categories=await W19.draw([...players.values()].map(p=>p.uid),game.topics,game.rounds,{repeat});round()}catch(e){game.phase='generation-error';game.generation_error=e.message;game.generation_code=e.code||''}}
 async function dispatch(path,d={},id,local=false){tick();if(path==='join'){if(players.has(id))return {token:id,state:state(players.get(id))};if(game.phase!=='lobby'||players.size>=8)fail('Lobby geschlossen oder voll.');const name=String(d.name||'').trim().slice(0,24);if(!name||[...players.values()].some(p=>norm(p.name)===norm(name)))fail('Name bereits vergeben oder leer.');const design=typeof d.design==='string'&&(/^(?:flag:[a-z]{2}|icon:(?:star|mountain|bird|heart|moon|sun|bolt|tree))$/.test(d.design)||/^pixels:(?:[0-9a-f]{8}){256}$/.test(d.design))?d.design:'';const p={uid:d.uid,name,design,host:local,total:0,results:[],status:'lobby',remaining:25,note:'',attempts:0,result:null};players.set(id,p);return {token:id,state:state(p)};}const p=players.get(id);if(!p)fail('Bitte erneut beitreten.',401);if(path==='state')return state(p);
 if(path==='preview'){if(game.phase==='playing'&&p.status==='answering'&&d.game===game.id&&d.round===game.round&&typeof d.answer==='string'&&d.answer.length<=200&&(d.answer.match(/\p{L}/gu)||[]).length>=4&&now()<p.deadline&&now()-(p.previewAt||0)>=900){p.previewAt=now();await W19.previewNow(game.categories[game.round].category,d.answer).catch(()=>{})}return {ok:true}};
