@@ -17,7 +17,7 @@
  const fmt=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
  const minuteNow=()=>{const [h,m]=fmt.format(new Date()).split(':').map(Number);return h*60+m};
  const codeToKind=c=>c>=95?'storm':c>=71&&c<=77||c>=85&&c<=86?'snow':c>=51&&c<=67||c>=80&&c<=82?'rain':c===45||c===48?'fog':c===3?'overcast':c===1||c===2?'cloudy':'clear';
- async function refresh(){if(role==='guest'||loading||Date.now()-lastFetch<600000||live?.profileVersion===1&&Date.now()-live.at<900000)return;loading=true;lastFetch=Date.now();try{
+ async function refresh(){if(new URLSearchParams(location.search).has("viewer"))return;if(role==='guest'||loading||Date.now()-lastFetch<600000||live?.profileVersion===1&&Date.now()-live.at<900000)return;loading=true;lastFetch=Date.now();try{
  const base='https://api.open-meteo.com/v1/forecast?latitude=47.3769&longitude=8.5417&timezone=Europe%2FZurich&forecast_days=1',surface='weather_code,cloud_cover,precipitation,temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m',levels=[925,850,700,600,500,400,300,250,200,150,100,70,50,30],fields=['geopotential_height','temperature','relative_humidity','wind_speed','wind_direction','cloud_cover'];
  const get=async url=>{const r=await fetch(url,{signal:AbortSignal.timeout(9000)});if(!r.ok)throw Error('weather '+r.status);return r.json()};
  const j=await get(base+'&current='+surface+'&daily=sunrise,sunset');if(!Number.isFinite(j.current?.weather_code))throw Error('weather');const c=j.current,mins=s=>{const p=s?.split('T')[1]?.split(':').map(Number);return p?p[0]*60+p[1]:null};
