@@ -1,3 +1,12 @@
+// Browser sessions may become invalid before their locally cached expiry (e.g. IP change).
+async function windillionGameFetch033(body, timeout, withAccount=false){
+ const send=auth=>fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth,...(withAccount?{'X-Windillion-Account':window.W20?.token()||''}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(timeout)});
+ const auth=await window.ensureGameSession();
+ const response=await send(auth);
+ if(response.status!==401)return response;
+ // A 401 is returned before game operations are dispatched. Never retry other HTTP errors here.
+ return send(await window.refreshGameSession(auth));
+}
 window.W19=(()=>{
  const cache=new Map();
  function profile(name=''){
@@ -10,8 +19,7 @@ window.W19=(()=>{
   }return cache.get(key)
  }
  async function send(body){
-  const auth=await ensureGameSession();
-  const res=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth,'X-Windillion-Account':window.W20?.token()||''},body:JSON.stringify(body),signal:AbortSignal.timeout(30000)});
+  const res=await windillionGameFetch033(body,30000,true);
   const data=await res.json();if(!res.ok)throw Object.assign(Error(data.error||'Pool offline'),{code:data.code,status:res.status});return data
  }
  async function draw(players,topics,count,options={}){
@@ -69,8 +77,7 @@ window.judgeRound196=async(category,entries,lang)=>{
  const answers=entries.map(e=>e.answer).filter(Boolean);
  let results=[];
  if(answers.length){
-  const auth=await ensureGameSession();
-  const r=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify({action:'rarity197',category,answers,lang}),signal:AbortSignal.timeout(70000)});
+  const r=await windillionGameFetch033({action:'rarity197',category,answers,lang},70000);
   const data=await r.json();
   if(!r.ok)throw Error(data.error||'NVIDIA');
   results=data.results;
@@ -81,8 +88,7 @@ window.judgeRound196=async(category,entries,lang)=>{
 };
 
 window.checkAnswer197=async(category,answer,lang)=>{
- const auth=await ensureGameSession();
- const r=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify({action:'check197',category,answer,lang}),signal:AbortSignal.timeout(70000)});
+ const r=await windillionGameFetch033({action:'check197',category,answer,lang},70000);
  const v=await r.json();
  if(!r.ok||typeof v.valid!=='boolean')throw Error(v.error||'NVIDIA');
  return v
