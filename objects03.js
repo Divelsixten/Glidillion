@@ -42,7 +42,8 @@ function transport2D(c,id,t=0,opt={}){const a400=id==='a400',body=a400?'#b4c1c8'
 }
 
 // Rasterize at a fixed native pixel resolution before enlarging in the viewer.
-let aircraftLayer=null;function sprite(c,id,t=0,opt={}){if(Aircraft040.has(id))return Aircraft040.draw(c,id,t,opt);if(models[id]){if(!aircraftLayer){aircraftLayer=document.createElement('canvas');aircraftLayer.width=320;aircraftLayer.height=220;}const ac=aircraftLayer.getContext('2d');ac.setTransform(1,0,0,1,0,0);ac.clearRect(0,0,320,220);ac.translate(160,110);const tips=id==='a400'?transport2D(ac,id,t,opt):aircraft(ac,id,t,opt);c.save();c.imageSmoothingEnabled=false;c.drawImage(aircraftLayer,-160,-110);c.restore();return tips;}const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))},p=(v,col)=>{c.fillStyle=col;c.beginPath();v.forEach(([x,y],i)=>i?c.lineTo(Math.round(x),Math.round(y)):c.moveTo(Math.round(x),Math.round(y)));c.closePath();c.fill()},l=(v,col,w=1)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();v.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()};const out=[];
+function rendererFor(id){return typeof Aircraft040!=='undefined'&&Aircraft040.has(id)?'Aircraft040':id==='c130'?'missing':models[id]?'Legacy mesh':'Canvas sprite';}
+let aircraftLayer=null;function sprite(c,id,t=0,opt={}){if(rendererFor(id)==='Aircraft040')return Aircraft040.draw(c,id,t,opt);if(id==='c130')throw new Error('C-130: aircraft040.js fehlt');if(models[id]){if(!aircraftLayer){aircraftLayer=document.createElement('canvas');aircraftLayer.width=320;aircraftLayer.height=220;}const ac=aircraftLayer.getContext('2d');ac.setTransform(1,0,0,1,0,0);ac.clearRect(0,0,320,220);ac.translate(160,110);const tips=id==='a400'?transport2D(ac,id,t,opt):aircraft(ac,id,t,opt);c.save();c.imageSmoothingEnabled=false;c.drawImage(aircraftLayer,-160,-110);c.restore();return tips;}const r=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))},p=(v,col)=>{c.fillStyle=col;c.beginPath();v.forEach(([x,y],i)=>i?c.lineTo(Math.round(x),Math.round(y)):c.moveTo(Math.round(x),Math.round(y)));c.closePath();c.fill()},l=(v,col,w=1)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();v.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke()};const out=[];
 function prop(x,y,s=1){r(x-9*s,y-3*s,11*s,6*s,'#52656b');r(x-8*s,y-3*s,9*s,2*s,'#aebbb9');r(x-8*s,y+2*s,9*s,s,'#33494f');r(x+2*s,y-2*s,3*s,4*s,'#263a42');c.save();c.globalAlpha*=.35;r(x+4*s,y-10*s,s,20*s,'#dae7e7');c.restore();const a=t*34+x;l([[x+4*s,y-Math.cos(a)*10*s],[x+4*s,y+Math.cos(a)*10*s]],'#c5d4d8');r(x+3*s,y-1*s,3*s,2*s,'#e5d7ad');}
 function nozzle(x,y,w=6,h=5){r(x,y-h/2,w,h,'#202b34');r(x+1,y-h/2,w-2,1,'#80919a');r(x,y-1,2,2,'#111a21');out.push([x,y]);}
 function flame(x,y,n=25){const a=n*(.9+.1*Math.sin(t*43));p([[x,y-3],[x-a*.7,y-6],[x-a,y],[x-a*.7,y+6],[x,y+3]],'#a86748');p([[x,y-2],[x-a*.75,y],[x,y+2]],'#f5b56e');p([[x,y-1],[x-a*.45,y],[x,y+1]],'#fff3c5');}
@@ -84,38 +85,48 @@ function stepJumper(j,dt,H,wind=0){dt=Math.max(0,dt);j.age+=dt;j.open=clamp((j.a
  const target=H*(.145*(1-j.open)+.030*j.open),d=Math.exp(-dt*(j.open>0?4:2.2)),old=j.vy;j.vy=target+(old-target)*d;j.y+=target*dt+(old-target)*(1-d)/(j.open>0?4:2.2);return j;}
 function paintJumper(c,j,t){c.save();c.translate(j.x,j.y);c.rotate(Math.sin(t*2+j.seed)*.09*j.open);c.scale(j.scale,j.scale);sprite(c,'jumper',t,{open:j.open});c.restore();}
 function dropPoint(x,y,scale){const [dx,dy]=Aircraft040.anchor('c130');return [x+dx*scale,y+dy*scale];}
-// Viewer uses the same release, motion and drawing functions as gameplay.
-function previewDrop(c,t,{elevation=0,roll=0,wind=0}={}){const u=t%12,velocity=22,scale=.8,x=-135+u*velocity,y=-46,dropStart=2.2;const all=[];for(let i=0;i<6;i++){const at=dropStart+i*.85,age=u-at;if(age<0)continue;const [jx,jy]=dropPoint(-135+at*velocity,y,scale,elevation,roll),j=releaseJumper(jx,jy,velocity,scale*.5,i);for(let a=0;a<age;){const d=Math.min(1/60,age-a);stepJumper(j,d,260,wind);a+=d;}all.push(j);}for(const j of all)paintJumper(c,j,u);c.save();c.translate(x,y);c.scale(scale,scale);sprite(c,'c130',u,{door:u>=dropStart-.4&&u<dropStart+5,elevation,roll});c.restore();}
+// Only the owning aircraft may release and render its jumpers. Require the complete
+// C-130 silhouette to be inside the viewport before any new release.
+function dropVisible(a,W,H,h,y){const m=85*a.scale+6;return a.id==='c130'&&a.jump&&h>=2000&&h<=5000&&!a.ending&&a.fade>=.99&&a.x>=m&&a.x<=W-m&&y>=43*a.scale+6&&y<=H-20*a.scale-6;}
+function dropOpen(a,W,H,h,y){return dropVisible(a,W,H,h,y)&&a.x>=W*.22&&a.x<=W*.65&&a.n<6;}
+function advanceDrop(a,W,H,h,y,dt,wind){
+ const jumpers=a.jumpers||(a.jumpers=[]);
+ if(!dropVisible(a,W,H,h,y)){jumpers.length=0;return jumpers;}
+ for(const j of jumpers)stepJumper(j,dt,H,wind);
+ a.jumpers=jumpers.filter(j=>j.y<H+30&&j.age<30);
+ if(dropOpen(a,W,H,h,y)&&a.age>=a.next){const [x0,y0]=dropPoint(a.x,y,a.scale);a.jumpers.push(releaseJumper(x0,y0,a.v,a.scale*.46,a.n++));a.next=a.age+.85;}
+ return a.jumpers;
+}
+function drawDrop(c,a,W,H,h,y,t,dt,wind,s){const jumpers=advanceDrop(a,W,H,h,y,dt,wind);c.save();c.globalAlpha*=a.alpha*a.fade*(1-(s.night||0)*.45);for(const j of jumpers)paintJumper(c,j,t);c.restore();}
+// Reconstruct the same deterministic aircraft-linked drop event for the viewer.
+function previewDrop(c,t,{wind=0}={}){const W=320,H=180,h=3000,u=t%21,scale=.8,v=22,a={id:'c130',dir:1,x:-90,v,scale,age:0,next:0,n:0,alt:h,offsetY:-H*.13,rise:0,alpha:1,fade:1,jump:true,ending:false,jumpers:[]};for(let k=0;k<u;){const dt=Math.min(1/60,u-k);moveCraft(a,dt);k+=dt;const y=ambientPosition(a,W,H,h)+Math.sin(k*1.4)*1.6;advanceDrop(a,W,H,h,y,dt,wind);}c.save();c.translate(-W/2,-H/2);const {y}=drawCraft(c,a,W,H,h,u,{night:0});for(const j of a.jumpers)paintJumper(c,j,u);c.restore();}
 // Ambient aircraft cross the scene independently of the player's screen-fixed LAK-12.
 const ambientMotion={balloon:{scale:[.16,.23],speed:[-.003,.003],rise:[.0025,.004],alpha:.52},paraglider:{scale:[.20,.28],speed:[.009,.016],rise:[-.0008,-.0015],alpha:.62}};
 const rand=(a,b)=>a+Math.random()*(b-a);
 function ambientPosition(a,W,H,h){const relative=a.alt-h;return clamp(H*.43-relative/2600*H*.26,H*.15,H*.70)+a.offsetY;}
-function createCraft(id,W,H,h,wind=0,direction=270){const info=catalog.find(a=>a[0]===id),m=ambientMotion[id],unit=Math.min(W/720,H/400),dir=id==='paraglider'?(Math.random()<.5?-1:1):1,alt=clamp(h+rand(-600,1000),info[2],info[3]);const a={id,dir,x:0,v:0,scale:unit*(m?rand(...m.scale):rand(.38,.68)),age:0,next:0,n:0,alt,offsetY:0,alpha:m?.alpha??1,ending:false,fade:1,jump:id==='c130'&&h>=2000&&h<=5000&&alt<=5000};
+function createCraft(id,W,H,h,wind=0,direction=270){const info=catalog.find(a=>a[0]===id),m=ambientMotion[id],unit=Math.min(W/720,H/400),dir=id==='paraglider'?(Math.random()<.5?-1:1):1,alt=clamp(h+rand(-600,1000),info[2],info[3]);const a={id,dir,x:0,v:0,scale:unit*(m?rand(...m.scale):rand(.38,.68)),age:0,next:0,n:0,alt,offsetY:0,alpha:m?.alpha??1,ending:false,fade:1,jumpers:[],jump:id==='c130'&&h>=2000&&h<=5000&&alt<=5000};
  if(id==='balloon'){a.x=W*rand(.14,.86);a.alt=clamp(h+rand(400,1000),info[2],info[3]);a.v=W*clamp(wind*Math.sin(direction*Math.PI/180)*.00013,-.003,.003);a.rise=-H*rand(...m.rise);a.lifetime=rand(35,55);}
  else {const slow=m?rand(...m.speed):['weatherballoon','satellite'].includes(id)? .035:rand(.14,.31);a.v=dir*W*(a.jump?.055:slow);a.x=dir>0?-100*a.scale-12:W+100*a.scale+12;a.rise=m?-H*rand(...m.rise):0;}
  return a;}
 function moveCraft(a,dt){a.age+=dt;a.x+=a.v*dt;a.offsetY+=a.rise*dt;return a;}
-function drawCraft(c,a,W,H,h,t,s){const angle=a.id==='rocket'?-.95:a.id==='meteor'?.55:a.id==='x15'?-.13:0,relative=a.alt-h,elevation=0,y=ambientPosition(a,W,H,h)+Math.sin(t*(ambientMotion[a.id]?.7:1.4))*(a.id==='balloon'?.45:1.6),roll=0,visible=a.x>W*.15&&a.x<W*.42&&y>H*.08&&y<H*.85,drop=a.jump&&h>=2000&&h<=5000&&visible&&a.n<6&&!a.ending;
+function drawCraft(c,a,W,H,h,t,s){const angle=a.id==='rocket'?-.95:a.id==='meteor'?.55:a.id==='x15'?-.13:0,relative=a.alt-h,elevation=0,y=ambientPosition(a,W,H,h)+Math.sin(t*(ambientMotion[a.id]?.7:1.4))*(a.id==='balloon'?.45:1.6),roll=0,drop=dropOpen(a,W,H,h,y);
  c.save();c.translate(a.x,y);c.rotate(angle);c.scale(a.scale*a.dir,a.scale);c.globalAlpha*=a.alpha*a.fade*(1-(s.night||0)*.45);const tips=sprite(c,a.id,t,{door:drop,power:['rocket','x15','x1'].includes(a.id),elevation,roll});c.restore();return {angle,elevation,y,roll,drop,tips};}
-let craft=null,particles=[],jumpers=[],wait=2,lastBand='',clock=0;
+let craft=null,particles=[],wait=2,lastBand='',clock=0;
 function eligible(h){return catalog.filter(a=>h>=a[2]&&h<=a[3]);}
-function draw(c,W,H,h,dt,s,w,enabled){if(!enabled){craft=null;particles=[];jumpers=[];wait=2;lastBand='';return;}dt=clamp(dt,0,.05);clock+=dt;const list=eligible(h),band=list.map(a=>a[0]).join(',');if(band!==lastBand){lastBand=band;if(!craft)wait=1.5;}wait-=dt;const humid=Number(w?.humidity??50),wind=Number(w?.wind??0),direction=Number(w?.direction??270),drift=wind*Math.sin(direction*Math.PI/180);
+function draw(c,W,H,h,dt,s,w,enabled){if(!enabled){craft=null;particles=[];wait=2;lastBand='';return;}dt=clamp(dt,0,.05);clock+=dt;const list=eligible(h),band=list.map(a=>a[0]).join(',');if(band!==lastBand){lastBand=band;if(!craft)wait=1.5;}wait-=dt;const humid=Number(w?.humidity??50),wind=Number(w?.wind??0),direction=Number(w?.direction??270),drift=wind*Math.sin(direction*Math.PI/180);
  if(!craft&&list.length&&wait<=0){const a=list[Math.floor(Math.random()*list.length)];craft=createCraft(a[0],W,H,h,wind,direction);}
  for(const p of particles){p.age+=dt;p.x-=W*.045*dt;p.y+=p.drift*dt;const f=p.age/p.ttl;c.save();c.globalAlpha=(1-f)*.55;c.fillStyle='#dce9ee';c.fillRect(p.x,p.y-f*2,p.len,1+f*4);c.restore();}particles=particles.filter(p=>p.age<p.ttl&&p.x+p.len>0).slice(-400);
- if(!craft||craft.id!=='c130')jumpers=[];
  if(craft){const a=craft;moveCraft(a,dt);const bound=100*a.scale+12,off=a.dir>0?a.x>W+bound:a.x<-bound;
   // Low-altitude objects fade out if the flight climbs beyond their actual range.
   if(!list.some(v=>v[0]===a.id)||(a.lifetime&&a.age>a.lifetime)||off)a.ending=true;
   if(a.ending)a.fade=Math.max(0,a.fade-dt/1.8);else if(a.id==='balloon')a.fade=Math.min(1,a.age/1.8);
   const info=drawCraft(c,a,W,H,h,clock,s),{angle,elevation,y,roll,drop,tips}=info;
-  if(drop&&a.age>=a.next){const [x0,y0]=dropPoint(a.x,y,a.scale,elevation,roll);jumpers.push(releaseJumper(x0,y0,a.v,a.scale*.46,a.n++));a.next=a.age+.85;}
-  // An abseil/drop is a single aircraft-linked event. Never render its jumpers as independent traffic.
-  if(a.id==='c130'&&a.x>-73*a.scale&&a.x<W+73*a.scale&&y>-40*a.scale&&y<H+40*a.scale){for(const j of jumpers){stepJumper(j,dt,H,drift);c.save();c.globalAlpha*=a.fade*clamp((W+73*a.scale-a.x)/(W*.10));paintJumper(c,j,clock);c.restore();}jumpers=jumpers.filter(j=>j.y<H+30&&j.age<30);}else jumpers=[];
+  if(a.id==='c130')drawDrop(c,a,W,H,h,y,clock,dt,drift,s);
   if(a.alt>=9000&&a.alt<25000&&humid>45&&!['x1','x15','rocket'].includes(a.id)&&a.age>=(a.emit||0)){a.emit=a.age+.1;for(const [x,z] of tips)particles.push({x:a.x+(x*Math.cos(angle)-z*Math.sin(angle))*a.scale-a.v*.1,y:y+(x*Math.sin(angle)+z*Math.cos(angle))*a.scale,age:0,ttl:2+humid*.12,len:a.v*.1+2,drift:wind*.018});}
-  if(a.fade<=0){craft=null;jumpers=[];wait=rand(8,19);}
+  if(a.fade<=0){craft=null;wait=rand(8,19);}
  }
 }
 // Motion preview uses the same simulation step and draw function as gameplay.
 function previewAmbient(c,id,t,{direction=1,wind=15,heading=270,W=800,H=420}={}){const m=ambientMotion[id];if(!m)return;const info=catalog.find(a=>a[0]===id),h=(info[2]+info[3])*.5,unit=Math.min(W/720,H/400),v=id==='balloon'?W*clamp(wind*Math.sin(heading*Math.PI/180)*.00013,-.003,.003):direction*W*(m.speed[0]+m.speed[1])*.5,dur=id==='balloon'?44:(W+150)/Math.abs(v),a={id,dir:id==='balloon'?1:direction,scale:unit*(m.scale[0]+m.scale[1])*.5,v,age:0,n:0,alt:h+300,offsetY:0,rise:-H*(m.rise[0]+m.rise[1])*.5,fade:1,alpha:m.alpha};a.x=id==='balloon'?W*.52:direction>0?-75:W+75;moveCraft(a,t%dur);drawCraft(c,a,W,H,h,t,{night:0});}
 function upper(c,W,H,h,t,s){if(h<40000)return;const f=clamp((h-40000)/55000),y=H*(.93-.12*f);c.save();const g=c.createLinearGradient(0,y-H*.15,0,H);g.addColorStop(0,'rgba(42,91,150,0)');g.addColorStop(.75,'rgba(84,157,215,.55)');g.addColorStop(1,'rgba(13,40,78,.95)');c.fillStyle=g;c.beginPath();c.moveTo(0,H);c.quadraticCurveTo(W/2,y-H*.26,W,H);c.closePath();c.fill();c.strokeStyle='rgba(130,195,237,.42)';c.stroke();if(h>=70000&&h<=85000&&(s.night||s.dusk||s.dawn)){for(let j=0;j<5;j++){c.strokeStyle='rgba(159,199,236,.16)';c.beginPath();for(let x=0;x<W;x+=5){const yy=H*.64+j*5+Math.sin(x*.026+t*.13+j)*5;x?c.lineTo(x,yy):c.moveTo(x,yy);}c.stroke();}}c.restore();}
-return {catalog,sprite,draw,upper,eligible,models,releaseJumper,stepJumper,previewDrop,previewAmbient,ambientMotion,createCraft,moveCraft};})();
+return {version:'0.4.1',catalog,sprite,rendererFor,draw,upper,eligible,models,releaseJumper,stepJumper,previewDrop,previewAmbient,ambientMotion,createCraft,moveCraft,dropVisible,dropOpen,advanceDrop};})();
