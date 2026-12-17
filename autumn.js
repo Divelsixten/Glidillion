@@ -43,5 +43,5 @@ const AutumnForest=(()=>{
  if(depth<500&&v16Scene.night<.72){const period=900*u,wx=(travel*.72+W*.74+t*3*u)%period;const x=((wx-d)%period+period)%period-70*u;if(x<W+40*u)v16Animal('deer',x,surf(x+d)+9*u,2*u,t);}}
  for(const p of particles)leafParticles(...p,t,u);
  }
- return {draw,tree,surface,leafParticles};
+ return {draw,tree,surface,leafParticles,types:palettes.map((_,i)=>i)};
 })();

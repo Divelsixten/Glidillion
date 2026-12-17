@@ -13,4 +13,4 @@ function draw(ground,travel,t){const u=H/340;ridge(ground+H*.11,H*.43,66,'#839ba
  worldSlots(d,390*u,411+k,(x,i,wx)=>{const s=u*(k===2?.48:.72),fits=q=>meadow(q,u)&&meadow(q-30*s,u)&&meadow(q+30*s,u);if(!fits(wx)||rand(i+6+k*83)<.22)return;house(x,surf(wx)+5*u,s*(.8+rand(i+3)*.2),i*7+k);if(rand(i*13+k*37)<.20){const q=wx+(rand(i+91)<.5?-1:1)*(85+rand(i+33)*45)*u;if(fits(q))house(q-d,surf(q)+5*u,s*.76,i*7+k+1);}});
  worldSlots(d,8*u,721+k,(x,i,wx)=>{if(!meadow(wx,u)||Math.sin(wx/(63*u)+2)<-.25)return;const y=surf(wx)+(9+rand(i+8)*14)*u;for(let j=0;j<3;j++){const xx=x+j*2*u,yy=y+rand(i+j)*4*u,lean=V17Wind.sway(v16Scene.kind,t,i+j,1)*u*.3;rect(xx,yy-2*u,1,3*u,'#4c703b');rect(xx+lean,yy-3*u,Math.max(1,1.5*u),Math.max(1,u),['#e4c747','#e8e7d2','#c58ca8','#8c9bc9','#d76e58'][Math.floor(rand(i*13+j)*5)]);}});
  worldSlots(d,155*u,901+k,(x,i,wx)=>{if(!meadow(wx,u)||rand(i+4)<.3)return;for(let j=0;j<3;j++){const xx=x+j*13*u;if(meadow(xx+d,u))cow(xx,surf(xx+d)+17*u,u*(k===2?.42:.62),i*3+j,t);}});}}
-return {draw};})();
+return {draw,tree,house,cow,treeTypes:[0,1,2,3]};})();

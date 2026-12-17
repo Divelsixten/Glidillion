@@ -122,5 +122,5 @@ const RF=(()=>{
   worldSlots(d,49*u,691,(x,i,wx)=>{const h=(26+rand(i+5)*17)*u,w=h*.87;if(gap(x,w*.6)||falls.some(f=>x>f.x+30*u&&x<f.x+110*u))return;tree(rand(i+17)<.24?4:6,x,fg(wx),h,w,i*31,t,4);});
   flock(ground,travel,t,u);if(depth<550&&v16Scene.night<.7){const xx=((W*.82+t*13*u-travel*.46)%(W+180*u)+W+180*u)%(W+180*u)-80*u,yy=ground-H*.10+Math.sin(t*1.7)*7*u;macaw(xx,yy,.78*u,t,7);toucan(((xx+W*.55)%(W+180*u)+W+180*u)%(W+180*u)-90*u,yy+H*.13,.72*u,t);for(let j=0;j<3;j++){const xx2=((W*.2+j*29*u+t*5*u-travel*.8)%(W+70*u)+W+70*u)%(W+70*u)-35*u,yy2=ground+H*.25+Math.sin(t*2+j)*6*u,fl=Math.abs(Math.sin(t*10+j));rect(xx2,yy2,1*u,2*u,'#372f38');rect(xx2-2*fl*u,yy2-1,Math.max(1,fl*2*u),2*u,'#64b6ca');rect(xx2+u,yy2-1,Math.max(1,fl*2*u),2*u,'#a2dae1');}}
  }
- return {draw,types,tree,waterfall,macaw,reset,flockInfo,uplift,ridgeY,nearestFallDistance,fallCenter};
+ return {draw,types,tree,waterfall,macaw,macawTypes:[0,1,2],reset,flockInfo,uplift,ridgeY,nearestFallDistance,fallCenter};
 })();
