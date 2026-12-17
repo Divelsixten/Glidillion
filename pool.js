@@ -8,7 +8,7 @@ async function windillionGameFetch033(body, timeout, withAccount=false){
  return send(await window.refreshGameSession(auth));
 }
 window.W19=(()=>{
- const cache=new Map();
+ const cache=new Map(),shownQueue=new Map();
  function profile(name=''){
   if(!name&&window.W20?.profile())return window.W20.profile().id;
   const key='windillion-id:'+name.trim().toLowerCase();
@@ -23,11 +23,17 @@ window.W19=(()=>{
   const data=await res.json();if(!res.ok)throw Object.assign(Error(data.error||'Pool offline'),{code:data.code,status:res.status});return data
  }
  async function draw(players,topics,count,options={}){
+  await Promise.all([...shownQueue.values()].map(item=>item.promise||flushShown(item)));
   const room=crypto.randomUUID(),{questions}=await send({action:'pool',room,players,topics,count,lang:window.gameLanguage?.()||'de',mode:options.mode||'multi',cycle:options.cycle||0,repeat:options.repeat===true});
   return questions.map(q=>({...q,room}))
  }
+ function flushShown(item){
+  if(item.promise)return item.promise;
+  item.promise=send(item.body).catch(()=>new Promise(r=>setTimeout(r,1200)).then(()=>send(item.body))).then(()=>{shownQueue.delete(item.key)}).catch(e=>{item.promise=null;throw e});return item.promise;
+ }
  function record(q,players,result,seconds){
   const body={action:result?'result':'shown',players,room:q.room,q:q.id,score:result?.score,attempts:result?.attempts,skipped:result?.reason==="skip",seconds,answer:result?.corrected_answer||result?.answer};
+  if(!result){const key=q.room+':'+q.id+':'+[...players].sort().join(',');if(!shownQueue.has(key))shownQueue.set(key,{key,body,promise:null});flushShown(shownQueue.get(key)).catch(e=>console.warn('Windillion Verlauf',e.message));return;}
   send(body).catch(()=>setTimeout(()=>send(body).catch(e=>console.warn('Windillion Verlauf',e.message)),3500))
  }
   async function vote(q,uid,vote,reason){
