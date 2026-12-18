@@ -1,5 +1,5 @@
 /* Host-authoritative room; guests never load the model. */
-(()=>{let peer,conn,hostMode=false,room,seq=0;const pending=new Map(),players=new Map(),history=[];try{const h=JSON.parse(localStorage.getItem('glidillion-history')||'[]');if(Array.isArray(h))history.push(...h.filter(x=>typeof x==='string').slice(-500));}catch{}let game={phase:'lobby',id:0,round:0,rounds:10,categories:[],prepared_count:0};const now=()=>Date.now()/1000,fail=(m,status=409)=>{throw Object.assign(Error(m),{status})};const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();function altitudeDelta(s){const v=[0,100,200,300,400,525,650,825,1000,1200,1400,1650,1900,2200,2500,2900,3300,3800,4300,4900,5500];const k=Math.max(0,Math.min(20,(Number(s)||0)/5));return Math.round(v[Math.floor(k)]+(v[Math.ceil(k)]-v[Math.floor(k)])*(k%1));}const delta=altitudeDelta;const alt=p=>Math.min(100000,p.results.reduce((a,r)=>a+delta(r.score),0));
+(()=>{let socket,keepalive,hostMode=false,room,seq=0;const pending=new Map(),players=new Map(),history=[];try{const h=JSON.parse(localStorage.getItem('glidillion-history')||'[]');if(Array.isArray(h))history.push(...h.filter(x=>typeof x==='string').slice(-500));}catch{}let game={phase:'lobby',id:0,round:0,rounds:10,categories:[],prepared_count:0};const now=()=>Date.now()/1000,fail=(m,status=409)=>{throw Object.assign(Error(m),{status})};const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();function altitudeDelta(s){const v=[0,100,200,300,400,525,650,825,1000,1200,1400,1650,1900,2200,2500,2900,3300,3800,4300,4900,5500];const k=Math.max(0,Math.min(20,(Number(s)||0)/5));return Math.round(v[Math.floor(k)]+(v[Math.ceil(k)]-v[Math.floor(k)])*(k%1));}const delta=altitudeDelta;const alt=p=>Math.min(100000,p.results.reduce((a,r)=>a+delta(r.score),0));
 function scoreFor(v){return window.v17Score(v);}
 function result(p,valid=false,score=0,answer='',corrected_answer=null,comment='Zeit abgelaufen. Abwind.',assessment=null){const before=alt(p),r={attempts:p.attempts,reason:p.reason||"",valid,score,answer,corrected_answer,comment,assessment,review_attempts:(p.reviewAttempts||[]).slice(),category:game.categories[game.round].category};W19.record(game.categories[game.round],[p.uid],r,game.limit-(p.status==="answering"?Math.max(0,p.deadline-now()):p.remaining));p.results.push(r);r.altitude_delta=alt(p)-before;p.total=alt(p);Object.assign(p,{status:'done',remaining:0,result:r,note:'',proposal:null});}
 
@@ -65,7 +65,7 @@ else if(path==='retry-generation'){if(game.phase!=='generation-error')fail('Kein
  grade196([...players.values()])
 }else fail('Unbekannte Aktion.',404);return state(p);}
 // Public directory uses a separate capability; never disclose peer or account tokens.
-const directory='https://glidillion-api.lalithahettipathira.workers.dev/api/lobbies';
+const relayEndpoint='https://glidillion-api.lalithahettipathira.workers.dev',directory=relayEndpoint+'/api/lobbies044';
 let roomSecret='',heartbeat=null,listed=false,publication=null,publicRoom=true;
 const randomHex=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>v.toString(16).padStart(2,'0')).join('');
 function message(de,en){return window.gameLanguage?.()==='en'?en:de}
@@ -74,10 +74,10 @@ function directoryNotice(text){const el=document.getElementById('lobby-directory
 // New lobbies need an authenticated publication; existing lobbies can renew with their room capability.
 // A failed directory request must never invalidate the direct PeerJS room.
 async function publishRoom(){
- if(!publicRoom||!hostMode||!peer?.open||!roomSecret||!players.has('host'))return;
+ if(!publicRoom||!hostMode||socket?.readyState!==1||!roomSecret||!players.has('host'))return;
  if(publication?.secret===roomSecret)return publication.promise;
  const code=room,secret=roomSecret,p=players.get('host'),data={action:'publish',code,secret,host:p.name,n:players.size,phase:game.phase==='lobby'?'lobby':'playing'};
- const live=()=>hostMode&&roomSecret===secret&&room===code;
+ const live=()=>hostMode&&socket?.readyState===1&&roomSecret===secret&&room===code;
  const task={secret,promise:null};publication=task;
  task.promise=(async()=>{
   try{
@@ -111,21 +111,108 @@ async function publishRoom(){
  return task.promise;
 }
 function startHeartbeat(){clearInterval(heartbeat);heartbeat=null;if(!publicRoom){directoryNotice(message('Private Lobby · Beitritt per Code','Private lobby · join by code'));return;}directoryNotice(message('Lobby wird veröffentlicht …','Publishing lobby …'));heartbeat=setInterval(publishRoom,25000);void publishRoom()}
-function cleanConnection(){clearInterval(heartbeat);heartbeat=null;const closing=hostMode&&publicRoom&&roomSecret?{action:'close',code:room,secret:roomSecret}:null;const previous=publication?.promise;publication=null;roomSecret='';listed=false;if(closing){Promise.resolve(previous).catch(()=>{}).then(()=>directoryRequest(closing,'',true)).catch(()=>{})}const old=peer,oldConn=conn;peer=null;conn=null;if(hostMode){players.clear();game={phase:'lobby',id:0,round:0,rounds:10,categories:[],prepared_count:0};}hostMode=false;for(const v of pending.values()){clearTimeout(v.timer);v.reject(Error(message('Verbindung getrennt.','Connection closed.')))}pending.clear();try{oldConn?.close();old?.destroy()}catch{}}
-function openPeer(id){return new Promise((resolve,reject)=>{if(typeof Peer!=='function'){reject(Error(message('PeerJS konnte nicht geladen werden.','PeerJS could not load.')));return}const p=new Peer(id);peer=p;let done=false;const finish=(e)=>{if(done)return;done=true;clearTimeout(timer);e?reject(e):resolve()};const timer=setTimeout(()=>finish(Error(message('Signalisierungsserver nicht erreichbar.','Signalling server unavailable.'))),12000);p.on('open',()=>finish());p.on('error',e=>{if(!done)finish(e);else if(e.type==='peer-unavailable')p._joinFailure?.(e)});p.on('disconnected',()=>{if(peer===p&&!p.destroyed)try{p.reconnect()}catch{}});});}
-function accept(c){c.on('data',async m=>{if(!m||!['join','state','answer','skip','vote','preview'].includes(m.path)||typeof m.seq!=='number')return;try{const value=await dispatch(m.path,m.data,c.peer,false);if(c.open)c.send({seq:m.seq,value});if(m.path==='join')void publishRoom()}catch(e){if(c.open)c.send({seq:m.seq,error:e.message,status:e.status||500});}});c.on('close',()=>{players.delete(c.peer);tick();void publishRoom()});c.on('error',()=>{});}
-async function setup(input,visibility=true){hostMode=!input;publicRoom=visibility!==false;room=input||randomHex(4).toUpperCase();window.roomCode=room;if(hostMode){game.publicRoom=publicRoom;await openPeer('glidillion-v17-'+room);peer.on('connection',accept);roomSecret=randomHex(32);return}await openPeer(undefined);const p=peer;const c=p.connect('glidillion-v17-'+room,{reliable:true});conn=c;c.on('data',m=>{const v=pending.get(m?.seq);if(!v)return;pending.delete(m.seq);clearTimeout(v.timer);m.error?v.reject(Object.assign(Error(m.error),{status:m.status})):v.resolve(m.value)});c.on('close',()=>{if(conn===c)for(const [k,v] of pending){clearTimeout(v.timer);v.reject(Error(message('Host-Verbindung getrennt.','Host disconnected.')));pending.delete(k)}});await new Promise((resolve,reject)=>{let done=false;const finish=e=>{if(done)return;done=true;clearTimeout(timer);p._joinFailure=null;e?reject(e):resolve()};const timer=setTimeout(()=>finish(Error(message('Direkte Verbindung fehlgeschlagen.','Direct connection failed.'))),12000);p._joinFailure=finish;c.on('open',()=>finish());c.on('error',finish);c.on('close',()=>finish(Error(message('Host-Verbindung getrennt.','Host disconnected.'))));if(c.open)finish()});}
+
+function clearPending(error){
+ for(const v of pending.values()){clearTimeout(v.timer);v.reject(error)}pending.clear();
+}
+function cleanConnection(){
+ clearInterval(heartbeat);heartbeat=null;clearInterval(keepalive);keepalive=null;
+ const closing=hostMode&&publicRoom&&roomSecret?{action:'close',code:room,secret:roomSecret}:null;
+ const previous=publication?.promise;publication=null;roomSecret='';listed=false;
+ if(closing)Promise.resolve(previous).catch(()=>{}).then(()=>directoryRequest(closing,'',true)).catch(()=>{});
+ const old=socket;socket=null;
+ if(hostMode){players.clear();game={phase:'lobby',id:0,round:0,rounds:10,categories:[],prepared_count:0}}
+ hostMode=false;clearPending(Error(message('Verbindung getrennt.','Connection closed.')));
+ try{old?.close(1000,'Leave')}catch{}
+}
+const progress=(de,en)=>window.onlineJoinProgress?.(message(de,en));
+function connectionError(code,detail){
+ const map={401:['Verbindung beendet. Bitte erneut beitreten.','Connection ended. Please join again.'],404:['Lobby nicht mehr erreichbar.','Room is no longer available.'],409:['Lobby voll oder Code bereits vergeben.','Room full or code already in use.'],429:['Zu viele Verbindungsversuche. Bitte kurz warten.','Too many connection attempts. Please wait.']};
+ return Object.assign(Error(window.gameLanguage?.()==='en'?(map[code]?.[1]||detail||'Room connection failed.'):(detail||map[code]?.[0]||'Lobby-Verbindung fehlgeschlagen.')),{status:code});
+}
+async function relayTicket(code,role){
+ progress('Browserprüfung …','Verifying browser …');
+ let auth=await window.ensureGameSession();
+ for(let i=0;i<2;i++){
+  const r=await fetch(relayEndpoint+'/api/mp044/ticket',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify({room:code,role}),signal:AbortSignal.timeout(12000)});
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401&&i===0){auth=await window.refreshGameSession(auth);continue}
+  if(!r.ok||typeof j.ticket!=='string')throw connectionError(r.status,r.status===404?message('Multiplayer-Update auf dem Game-Worker fehlt.','The Game Worker multiplayer update is missing.'):j.error||message('Relay nicht verfügbar (HTTP '+r.status+').','Relay unavailable (HTTP '+r.status+').'));
+  return j.ticket;
+ }
+ throw connectionError(401);
+}
+// Send only gameplay fields across the relay. Internal AI diagnostics are not displayed.
+function compactResult(r){if(!r)return r;const {assessment,review_attempts,...rest}=r;return rest}
+function compactState(s){if(!s||typeof s!=='object'||!Array.isArray(s.players))return s;
+ return {...s,result:compactResult(s.result),players:s.players.map(p=>({...p,result:compactResult(p.result),results:p.results?.map(compactResult)}))};
+}
+function compactValue(v){return v?.state?{...v,state:compactState(v.state)}:compactState(v)}
+function sendSocket(ws,m){if(ws!==socket||ws.readyState!==1)throw connectionError(401);ws.send(JSON.stringify(m))}
+async function hostMessage(ws,m){
+ if(m.type==='leave'&&typeof m.id==='string'){players.delete(m.id);tick();void publishRoom();return}
+ if(m.type!=='rpc'||typeof m.from!=='string'||!Number.isSafeInteger(m.seq)||!['join','state','answer','skip','vote','preview'].includes(m.path))return;
+ try{
+  const value=await dispatch(m.path,m.data,m.from,false);
+  sendSocket(ws,{type:'reply',to:m.from,seq:m.seq,value:compactValue(value),joined:m.path==='join'});
+  if(m.path==='join')void publishRoom();
+ }catch(e){try{sendSocket(ws,{type:'reply',to:m.from,seq:m.seq,error:e.message,status:e.status||500})}catch{}}
+}
+async function setup(input,visibility=true){
+ hostMode=!input;publicRoom=visibility!==false;room=input||randomHex(4).toUpperCase();window.roomCode=room;
+ if(hostMode)game.publicRoom=publicRoom;
+ const ticket=await relayTicket(room,hostMode?'host':'guest');
+ progress(hostMode?'Lobby-Verbindung wird geöffnet …':'Verbindung zur Lobby wird aufgebaut …',hostMode?'Opening room connection …':'Connecting to room …');
+ const url=relayEndpoint.replace(/^https:/,'wss:')+'/api/mp044/socket?room='+encodeURIComponent(room)+'&role='+(hostMode?'host':'guest');
+ const ws=new WebSocket(url,['windillion-044',ticket]);socket=ws;
+ await new Promise((resolve,reject)=>{
+  let done=false;
+  const finish=e=>{if(done)return;done=true;clearTimeout(timer);e?reject(e):resolve()};
+  const timer=setTimeout(()=>finish(Error(message('Multiplayer-Server antwortet nicht.','Multiplayer server not responding.'))),12000);
+  ws.addEventListener('message',event=>{
+   if(ws!==socket||event.data==='pong')return;
+   let m;try{m=JSON.parse(event.data)}catch{return}
+   if(m.type==='ready'){finish();return}
+   if(m.type==='error'){const error=connectionError(m.code,m.message);if(!done)finish(error);else clearPending(error);return}
+   if(hostMode){void hostMessage(ws,m);return}
+   if(m.type!=='reply')return;
+   const v=pending.get(m.seq);if(!v)return;pending.delete(m.seq);clearTimeout(v.timer);
+   m.error?v.reject(Object.assign(Error(m.error),{status:m.status})):v.resolve(m.value);
+  });
+  ws.addEventListener('error',()=>finish(Error(message('WebSocket-Verbindung fehlgeschlagen.','WebSocket connection failed.'))));
+  ws.addEventListener('close',event=>{
+   const code=[4401,4404,4409,4429].includes(event.code)?event.code-4000:401;
+   const e=connectionError(code,code!==401?event.reason:undefined);finish(e);
+   if(ws===socket){clearInterval(keepalive);keepalive=null;clearPending(e)}
+  });
+ });
+ if(ws!==socket||ws.readyState!==1)throw connectionError(401);
+ keepalive=setInterval(()=>{try{if(ws===socket&&ws.readyState===1)ws.send('ping')}catch{}},20000);
+ if(hostMode)roomSecret=randomHex(32);
+}
 window.onlineLeave=cleanConnection;
 window.addEventListener('pagehide',cleanConnection);
 window.listOnlineRooms=async()=>{let after='',all=[];do{const r=await fetch(directory+(after?'?after='+encodeURIComponent(after):''),{cache:'no-store',signal:AbortSignal.timeout(10000)});const j=await r.json();if(!r.ok)throw Error(j.error||'Lobby directory unavailable');all.push(...j.items);after=j.next||''}while(after);return all};
 window.onlineCall=async(path,data,token)=>{
  if(path==='join'){
- const input=document.getElementById('room').value.trim().toUpperCase();data={...data,uid:W19.profile(),design:window.W20?.design()||''};
- if(peer)cleanConnection();
- for(let attempt=0;attempt<2;attempt++)try{await setup(input,data.publicRoom);break}catch(e){cleanConnection();if(attempt===1){const stage=typeof e?.type==='string'&&/^[a-z-]{1,40}$/.test(e.type)?e.type:e?.message||'';console.warn('Windillion peer connection',stage);throw Error(message('Lobby nicht erreichbar. Code und Netzwerk prüfen.','Room unavailable. Check code and network.')+(stage?' ('+String(stage).slice(0,160)+')':''));}await new Promise(r=>setTimeout(r,500))}
+  const input=document.getElementById('room').value.trim().toUpperCase();
+  data={...data,uid:W19.profile(),design:window.W20?.design()||''};
+  if(socket)cleanConnection();
+  try{await setup(input,data.publicRoom)}catch(e){cleanConnection();throw e}
  }
- if(hostMode){const value=await dispatch(path,data,'host',true);if(path==='join')startHeartbeat();else if(['start','next','reset','kick','retry-generation'].includes(path))void publishRoom();return value}
- if(!conn?.open)fail(message('Host nicht erreichbar. Bitte erneut beitreten.','Host unavailable. Please join again.'),path==='state'?401:503);
- try{return await new Promise((resolve,reject)=>{const n=++seq,timer=setTimeout(()=>{pending.delete(n);reject(Error(message('Host antwortet nicht.','Host not responding.')))},path==='answer'?180000:15000);pending.set(n,{resolve,reject,timer});try{conn.send({seq:n,path,data})}catch(e){clearTimeout(timer);pending.delete(n);reject(e)}})}catch(e){if(path==='join')cleanConnection();throw e}
+ if(socket?.readyState!==1)fail(message('Lobby-Verbindung getrennt. Bitte erneut beitreten.','Room disconnected. Please join again.'),401);
+ if(hostMode){
+  try{const value=await dispatch(path,data,'host',true);
+   if(path==='join')startHeartbeat();else if(['start','next','reset','kick','retry-generation'].includes(path))void publishRoom();
+   return value;
+  }catch(e){if(path==='join')cleanConnection();throw e}
+ }
+ if(!['join','state','answer','skip','vote','preview'].includes(path))fail(message('Nur Host.','Host only.'),403);
+ if(path==='join')progress('Warte auf Bestätigung des Hosts …','Waiting for host confirmation …');
+ try{return await new Promise((resolve,reject)=>{
+  const n=++seq,timer=setTimeout(()=>{pending.delete(n);reject(Error(message('Host antwortet nicht.','Host not responding.')))},path==='answer'?180000:15000);
+  pending.set(n,{resolve,reject,timer});
+  try{sendSocket(socket,{type:'rpc',seq:n,path,data})}catch(e){clearTimeout(timer);pending.delete(n);reject(e)}
+ })}catch(e){if(path==='join')cleanConnection();throw e}
 };
 })();
