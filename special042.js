@@ -237,7 +237,7 @@ function parachute(c,a,i){let {x,y,scale,open,age}=a,h=18*scale,side=Math.sin(ag
  let blueTime=null,blueCount=0,pass=null,passes=0,eligibleTime=0,nextAt=16,history=[],gameKey=null;
  function reset(key=null){gameKey=key;blueTime=null;blueCount=0;pass=null;passes=0;eligibleTime=0;nextAt=12+Math.random()*18;history=[];}
  function setGame(key){if(gameKey!==key)reset(key);}
- function award(score,h,round=0,random=Math.random){if(blueCount||blueTime!==null||pass||round<2||h<500||h>12000)return false;const probability=score===100?.25:score>=90?.10:score>=80?.05:score>=60?.02:0;if(!probability||random()>=probability)return false;blueCount++;blueTime=0;history=[];return true;}
+ function award(score,h,round=0,random=Math.random){if(blueCount||blueTime!==null||pass)return false;const probability=score===100?.25:score>=90?.10:score>=80?.05:score>=60?.02:0;if(!probability||random()>=probability)return false;blueCount++;blueTime=0;history=[];return true;}
  function sample(at){if(!history.length)return {x:0,y:0};if(at<=history[0].t)return history[0];for(let i=history.length-1;i>0;i--){const a=history[i-1],b=history[i];if(at>=a.t){let u=clamp((at-a.t)/Math.max(.001,b.t-a.t));return {x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u}}}return history[0];}
  function step(c,w,h,alt,dt,player,body,humidity,night,enabled){if(!enabled){blueTime=null;pass=null;history=[];return;}dt=clamp(dt,0,.05);
   if(blueTime!==null){blueTime+=dt;history.push({t:blueTime,x:player.x,y:player.y});while(history.length>2&&history[1].t<blueTime-3)history.shift();if(blueTime>=15){blueTime=null;history=[];}return;}
