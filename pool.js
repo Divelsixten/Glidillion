@@ -128,3 +128,24 @@ window.checkAnswer197=async(category,answer,lang)=>{
  if(!r.ok||typeof v.valid!=='boolean')throw Error(v.error||'NVIDIA');
  return v
 };
+
+
+window.auditWindillion047=async(category,answer,lang,savedId,onId=()=>{})=>{
+ const call=async body=>{
+  const r=await windillionGameFetch033({action:'audit047',...body},15000);
+  if(!r.ok)throw Error('Nachprüfung nicht verfügbar');
+  return r.json()
+ };
+ let id=savedId;
+ if(!id){const q=await call({category,answer,lang});if(!q.id)return null;id=q.id;onId(id)}
+ for(let i=0;i<100;i++){
+  await new Promise(r=>setTimeout(r,10000));
+  try{const v=await call({id});if(v.state==='done')return v;if(['unresolved','missing'].includes(v.state))return null}catch{}
+ }
+ return null
+};
+
+window.auditScore047=async id=>{
+ const r=await windillionGameFetch033({action:'audit047',id,score:true},70000);
+ const j=await r.json();return r.ok?j.result:null
+};

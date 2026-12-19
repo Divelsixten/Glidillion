@@ -1,8 +1,33 @@
 /* Durable checkpoint + elected browser game coordinator. */
 (()=>{let socket,keepalive,hostMode=false,room,seq=0;const pending=new Map(),players=new Map(),history=[];try{const h=JSON.parse(localStorage.getItem('glidillion-history')||'[]');if(Array.isArray(h))history.push(...h.filter(x=>typeof x==='string').slice(-500));}catch{}let game={phase:'lobby',id:0,round:0,rounds:10,categories:[],prepared_count:0};const now=()=>Date.now()/1000,fail=(m,status=409)=>{throw Object.assign(Error(m),{status})};const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();function altitudeDelta(s){const v=[0,100,200,300,400,525,650,825,1000,1200,1400,1650,1900,2200,2500,2900,3300,3800,4300,4900,5500];const k=Math.max(0,Math.min(20,(Number(s)||0)/5));return Math.round(v[Math.floor(k)]+(v[Math.ceil(k)]-v[Math.floor(k)])*(k%1));}const delta=altitudeDelta;const alt=p=>Math.min(100000,p.results.reduce((a,r)=>a+delta(r.score),0));
 function scoreFor(v){return window.v17Score(v);}
-function result(p,valid=false,score=0,answer='',corrected_answer=null,comment='Zeit abgelaufen. Abwind.',assessment=null){const before=alt(p),r={attempts:p.attempts,reason:p.reason||"",valid,score,answer,corrected_answer,comment,assessment,review_attempts:(p.reviewAttempts||[]).slice(),category:game.categories[game.round].category};W19.record(game.categories[game.round],[p.uid],r,game.limit-(p.status==="answering"?Math.max(0,p.deadline-now()):p.remaining));p.results.push(r);r.altitude_delta=alt(p)-before;p.total=alt(p);Object.assign(p,{status:'done',remaining:0,result:r,note:'',proposal:null});}
+function result(p,valid=false,score=0,answer='',corrected_answer=null,comment='Zeit abgelaufen. Abwind.',assessment=null){const before=alt(p),r={attempts:p.attempts,reason:p.reason||"",valid,score,answer,corrected_answer,comment,assessment,review_attempts:(p.reviewAttempts||[]).slice(),category:game.categories[game.round].category};W19.record(game.categories[game.round],[p.uid],r,game.limit-(p.status==="answering"?Math.max(0,p.deadline-now()):p.remaining));p.results.push(r);r.altitude_delta=alt(p)-before;p.total=alt(p);void auditResult047(p,r);Object.assign(p,{status:'done',remaining:0,result:r,note:'',proposal:null});}
 
+
+const auditing047=new WeakSet();
+async function auditResult047(p,r){
+ const id=game.id,answer=r.valid?r.answer:r.reason==='timeout'?r.review_attempts?.at(-1)?.answer:null;
+ if(!answer||r.auditDone||auditing047.has(r))return;
+ auditing047.add(r);
+ try{
+  const v=await window.auditWindillion047(r.category,answer,game.language,r.auditId,k=>{r.auditId=k;touch()});
+  if(!hostMode||game.id!==id||![...players.values()].includes(p)||!p.results.includes(r)||r.auditDone||typeof v?.valid!=='boolean')return;
+  if(v.valid===r.valid){r.auditDone=true;touch();return}
+  let score=0;
+  if(v.valid){
+   const j=await window.auditScore047(r.auditId);if(!j?.valid)return;
+   score=j.score
+  }
+  if(!hostMode||game.id!==id||!p.results.includes(r)||r.auditDone)return;
+  const old=r.score,change=score-old;
+  r.valid=v.valid;r.score=score;r.auditDone=true;
+  if(v.valid)r.answer=answer;
+  r.altitude_delta=delta(score);
+  p.total=alt(p);
+  const notice={id:crypto.randomUUID(),name:p.name,delta:change};
+  game.auditNotices=[...(game.auditNotices||[]),notice].slice(-40);touch()
+ }catch{}finally{auditing047.delete(r)}
+}
 async function verify197(p,a){
  const id=game.id,r=game.round,fence=epoch;
  Object.assign(p,{status:'verifying',remaining:p.status==='verifying'?p.remaining:Math.max(0,p.deadline-now()),proposal:null,note:'',pendingAnswer:a});touch();
@@ -57,7 +82,7 @@ if(path==='vote'){
  if(d.game!==game.id||!Number.isInteger(d.round)||d.round<0||!p.results[d.round])fail('Runde fehlt');
  return W19.vote(game.categories[d.round],p.uid,d.vote,d.reason)
 }if(['start','next','reset','kick','retry-generation'].includes(path)&&!p.host)fail('Nur Host.',403);
-if(path==='start'){if(game.phase!=='lobby'||!Number.isInteger(d.rounds)||d.rounds<1||d.rounds>100||!Array.isArray(d.topics)||!d.topics.length)fail('Ungültiger Start.');const biome=d.biome==='random'?['enf','ebf','dnf','dbf','mix','csh','osh','wsav','sav','grass','wet','crop','urban','mosaic','snow','barren','water'][Math.floor(Math.random()*17)]:d.biome;Object.assign(game,{language:window.gameLanguage?.()||'de',id:game.id+1,round:0,limit:[10,15,20,25,30].includes(d.limit)?d.limit:25,rounds:d.rounds,topics:d.topics,play_mode:d.topics.length<100?'focused':'general',biome,prepared:{},prepared_count:0,plan:Array.from({length:d.rounds},()=>d.topics[Math.floor(Math.random()*d.topics.length)])});void generate();}
+if(path==='start'){if(game.phase!=='lobby'||!Number.isInteger(d.rounds)||d.rounds<1||d.rounds>100||!Array.isArray(d.topics)||!d.topics.length)fail('Ungültiger Start.');const biome=d.biome==='random'?['enf','ebf','dnf','dbf','mix','csh','osh','wsav','sav','grass','wet','crop','urban','mosaic','snow','barren','water'][Math.floor(Math.random()*17)]:d.biome;Object.assign(game,{auditNotices:[],language:window.gameLanguage?.()||'de',id:game.id+1,round:0,limit:[10,15,20,25,30].includes(d.limit)?d.limit:25,rounds:d.rounds,topics:d.topics,play_mode:d.topics.length<100?'focused':'general',biome,prepared:{},prepared_count:0,plan:Array.from({length:d.rounds},()=>d.topics[Math.floor(Math.random()*d.topics.length)])});void generate();}
 else if(path==='retry-generation'){if(game.phase!=='generation-error')fail('Keine ausstehende Generierung.');void generate(d.repeat===true);}else if(path==='next'){if(game.phase!=='round-end')fail('Runde läuft.');if(game.round+1>=game.rounds)game.phase='finish';else{game.round++;round();}}else if(path==='reset'){if(game.phase!=='finish')fail('Spiel läuft.');game.phase='lobby';for(const v of players.values())Object.assign(v,{total:0,results:[],status:'lobby',remaining:25,result:null,note:'',attempts:0});}else if(path==='kick'){for(const [k,v] of players)if(!v.host&&v.name===d.name)players.delete(k);}else if(path==='skip'||path==='answer'){if(game.phase!=='playing'||p.status!=='answering'||d.game!==game.id||d.round!==game.round)fail('Runde nicht aktiv.');const a=path==='skip'?'':typeof d.answer==='string'?d.answer.trim():'';
  if(path==='answer'&&(!a||a.length>200))fail('Ungültige Antwort.');
  if(path==='skip')submit196(p,'','skip');
@@ -176,6 +201,7 @@ function restoreRole(m){
  players.clear();if(m.checkpoint){game=m.checkpoint.game;for(const [id,p] of m.checkpoint.players)if(m.roster.includes(id)){p.host=id===selfId;players.set(id,p)}}
  else game={phase:'lobby',id:0,round:0,rounds:10,categories:[],prepared_count:0,publicRoom};
  publicRoom=game.publicRoom!==false;
+ for(const p of players.values())for(const r of p.results)if(!r.auditDone)void auditResult047(p,r);
  if(players.has(selfId)){
   // Re-run only unfinished model operations; completed results are restored.
   if(game.phase==='generating')void generate(game.repeat===true);

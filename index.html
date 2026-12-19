@@ -183,7 +183,18 @@ function drawClock(){if(!current||current.phase!=='playing')return;const ms=curr
 function clearAnswerError(){ $('answer').classList.remove('shake'); }
 function shake(){const e=$('answer');e.classList.remove('shake');void e.offsetWidth;e.classList.add('shake');try{navigator.vibrate?.(120);}catch{}}
 function syncSubmit(){ $('submit').disabled=busy||current?.status!=='answering'||current?.phase!=='playing'||!$('answer').value.trim(); }
-function render(s){window.W20?.question(s.category);if(s.category?.id&&s.category.id!==current?.category?.id)window.W20?.seen(s.category);const prev=current;if(!prev||prev.game!==s.game||prev.name!==s.name){coat195={};Special042.reset(s.game);}current=s;window.windillionShowProvider046?.(s.answerProvider,s.result);V16env.roleSet(s.host,s.environment);if(s.language&&!s.host)window.setGameLanguage(s.language);if(s.phase!=='lobby'&&s.biome)activeBiome=BIOMES.find(b=>b.id===s.biome)||activeBiome;$('net').hidden=true;clockAt=performance.now();clockMs=s.remaining*1000;
+
+const seenAudit047=new Set();
+function notices047(s){
+ for(const n of s.auditNotices||[]){
+  if(seenAudit047.has(n.id))continue;seenAudit047.add(n.id);
+  const el=document.createElement('div');el.setAttribute('role','status');
+  el.textContent=n.name+' · '+(n.delta>0?'+':'')+n.delta+(gameLanguage()==='en'?' points':' Punkte');
+  el.style.cssText='position:fixed;top:16px;right:16px;z-index:10000;background:#123449;color:white;padding:14px;border:2px solid '+(n.delta>0?'#50f5b0':'#ff4055');
+  document.body.append(el);setTimeout(()=>el.remove(),6000)
+ }
+}
+function render(s){notices047(s);window.W20?.question(s.category);if(s.category?.id&&s.category.id!==current?.category?.id)window.W20?.seen(s.category);const prev=current;if(!prev||prev.game!==s.game||prev.name!==s.name){coat195={};Special042.reset(s.game);}current=s;window.windillionShowProvider046?.(s.answerProvider,s.result);V16env.roleSet(s.host,s.environment);if(s.language&&!s.host)window.setGameLanguage(s.language);if(s.phase!=='lobby'&&s.biome)activeBiome=BIOMES.find(b=>b.id===s.biome)||activeBiome;$('net').hidden=true;clockAt=performance.now();clockMs=s.remaining*1000;
 if(s.phase==='lobby'){coat195={};show('lobby');setDive(0,true);lastRound='';lastTotal=0;renderLobbyCode02(s);if(!s.host)$('lobby-directory-status').textContent=s.publicRoom===false?roomText('Private Lobby · Beitritt per Code','Private lobby · join by code'):roomText('Multiplayer-Lobby','Multiplayer lobby');$('host-settings').hidden=!s.host;$('waiting').hidden=s.host;list('lobby-list',s.players,p=>{const el=li(p.name,'Bereit');window.W20?.decorate(el.firstChild,p.design);if(s.host&&p.name!==s.name){const b=document.createElement('button');b.className='secondary';b.textContent='Entfernen';b.onclick=()=>action('kick',{name:p.name});el.append(b);}return el;});return;}
 if(s.phase==='generating'||s.phase==='generation-error'){show('generating');$('generation-title').textContent=s.phase==='generating'?'Auf der Suche nach Kategorien …':'Fragenpool konnte nicht fertiggestellt werden';$('generation-note').hidden=s.phase==='generating';$('generation-note').textContent=s.phase==='generating'?'':(s.generation_error||'Bitte erneut versuchen.')+(s.host?'':' · Warte auf den Host.');$('retry-generation').hidden=s.phase!=='generation-error'||!s.host;$('retry-generation').disabled=busy;return;}
 if(s.phase==='finish'){setDive(s.altitude);show('finish');const ranked=[...s.players].sort((a,b)=>b.total-a.total);const winners=ranked.filter(p=>p.total===ranked[0].total);$('finish-title').textContent=winners.length>1?(gameLanguage()==='en'?'Tie!':'Gleichstand!'):winners[0].name+(gameLanguage()==='en'?' wins!':' gewinnt!');$('final-total').textContent=format(ranked[0].total)+' m';$('final-max').textContent='';list('leaderboard',ranked,p=>li(p.name,format(p.total)+' m'));Flight01.finish(ranked,altitudeFor);$('replay').hidden=!s.host;$('finish-wait').hidden=s.host;return;}
