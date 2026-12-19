@@ -116,7 +116,7 @@ window.judgeRound196=async(category,entries,lang)=>{
  let i=0;
  function enrich(e){
   const r=results[i++],v=e.answerProvider;
-  if(v?.provider)r.assessment={...r.assessment,validity_provider:v.provider,validity_model:v.model};
+  if(v?.provider)r.assessment={...r.assessment,validity_provider:v.provider,validity_model:v.model,...(v.timing_id?{timing_id:v.timing_id}:{})};
   return r
  }
  return entries.map(e=>e.answer?enrich(e):{valid:false,score:0,comment:e.reason==='skip'?'Übersprungen.':'Zeit abgelaufen.'})

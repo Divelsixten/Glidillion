@@ -35,7 +35,7 @@ async function verify197(p,a){
  try{
   const v=await window.checkAnswer197(game.categories[r].category,a,game.language);
   if(!live())return;
-  p.answerProvider={provider:v.provider,model:v.model};p.checkProof=v.proof||null;
+  p.answerProvider={provider:v.provider,model:v.model,timing_id:v.timing_id};p.checkProof=v.proof||null;
   if(v.valid){p.inputAnswer=a;submit196(p,v.correction||a);p.pendingAnswer=null;touch();tick();return}
   else{
    p.attempts++;
@@ -160,7 +160,7 @@ async function relayTicket(code,role){
 function compactResult(r){if(!r)return r;const {assessment,review_attempts,...rest}=r;
  if(assessment){
   const a={};
-  for(const k of ['validity_provider','validity_model','rarity_provider','rarity_model','scoring_scale','version'])
+  for(const k of ['validity_provider','validity_model','rarity_provider','rarity_model','scoring_scale','version','timing_id'])
    if(typeof assessment[k]==='string')a[k]=assessment[k].slice(0,110);
   for(const k of ['frequency_pct','any_count','conditional_pct','answer_count'])
    if(Number.isFinite(assessment[k]))a[k]=assessment[k];
