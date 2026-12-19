@@ -1,0 +1,21 @@
+ProtoQA in Windillion
+
+Ein Teil des Fragenpools kann auf dem öffentlichen ProtoQA-Datensatz beruhen.
+Windillion wählt Fragen aus, prüft sie, bearbeitet ihre Formulierung und übersetzt sie ins Deutsche. Antworten aus dem Datensatz dienen als Anhaltspunkte. Die Punkteberechnung und die Spielregeln stammen von Windillion.
+
+Some questions may be adapted from the public ProtoQA dataset. Windillion selects, reviews, edits and translates prompts. The scoring system and gameplay are separate from the source dataset.
+
+Michael Boratko, Xiang Lorraine Li, Tim O’Gorman, Rajarshi Das, Dan Le & Andrew McCallum (2020)
+ProtoQA: A Question Answering Dataset for Prototypical Common-Sense Reasoning
+EMNLP 2020, pp. 1122–1136
+https://aclanthology.org/2020.emnlp-main.85/
+
+Datensatz / Dataset
+https://github.com/iesl/protoqa-data
+https://github.com/iesl/protoqa-data/blob/master/DATASTATEMENT.md
+
+Lizenz der Quelldaten / Source data licence
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+https://github.com/iesl/protoqa-data/blob/master/LICENSE
+

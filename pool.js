@@ -1,6 +1,30 @@
+// V0.4.7: a separate development tester token (never the actual API key).
+window.windillionDeepSeekTestOff=()=>sessionStorage.removeItem('windillion-deepseek-test046');
+window.windillionDeepSeekHeaders046=()=>{try{const k=sessionStorage.getItem('windillion-deepseek-test046');return k?{'X-Windillion-DeepSeek-Test':k}:{}}catch{return {}}};
+window.windillionDeepSeekTest=async()=>{const k=prompt('Windillion DeepSeek-Testcode (nicht AMD-API-Key):');if(!k?.trim())return;try{sessionStorage.setItem('windillion-deepseek-test046',k.trim());const r=await fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/deepseek046/status',{headers:window.windillionDeepSeekHeaders046(),signal:AbortSignal.timeout(10000)});const j=await r.json();if(!r.ok||!j.enabled){window.windillionDeepSeekTestOff();alert('DeepSeek-Test nicht aktiviert. Testcode und Worker-Konfiguration prüfen.');return}alert('DeepSeek-Test ist in diesem Tab aktiviert. Bitte nur privat testen.');}catch{window.windillionDeepSeekTestOff();alert('DeepSeek-Teststatus nicht erreichbar.');}};
+document.addEventListener('DOMContentLoaded',()=>{const u=new URL(location.href);if(u.searchParams.get('deepseek-test')==='1'){u.searchParams.delete('deepseek-test');history.replaceState(null,'',u.href);void window.windillionDeepSeekTest()}});
+window.windillionProviderText046=source=>{
+ const p=source?.provider,m=source?.model||'';if(!p)return '';
+ const en=window.gameLanguage?.()==='en';
+ if(p.endsWith(' + DeepSeek'))return p;
+ if(p==='DeepSeek')return /deepseek-(?:v4\.1-)?flash/i.test(m)?'DeepSeek Flash':(m?'DeepSeek · '+m:'DeepSeek');
+ if(p==='NVIDIA'&&/nemotron/i.test(m))return 'Nemotron';
+ if(p==='Windillion'||p==='1 IN A WINDILLION')return /prepared/i.test(m)?(en?'Prepared answers':'Vorbereitete Antworten'):(en?'Answer cache':'Antwortcache');
+ return p+(m?' · '+m:'')
+};
+window.windillionShowProvider046=(source,result=source?.result)=>{
+ const el=document.getElementById('ai-progress');if(!el)return;
+ const a=result?.assessment,en=window.gameLanguage?.()==='en',name=window.windillionProviderText046;
+ const factual=name(source?.provider?source:{provider:a?.validity_provider,model:a?.validity_model});
+ const score=a?.rarity_provider?name({provider:a.rarity_provider,model:a.rarity_model}):'';
+ const parts=[];
+ if(factual)parts.push((en?'Check ':'Prüfung ')+factual);
+ if(score)parts.push((en?'Rarity ':'Seltenheit ')+score+(a.rarity_cached&&a.rarity_provider==='DeepSeek'?' (Cache)':''));
+ el.textContent=parts.join(' · ');
+};
 // Browser sessions may become invalid before their locally cached expiry (e.g. IP change).
 async function windillionGameFetch033(body, timeout, withAccount=false){
- const send=auth=>fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth,...(withAccount?{'X-Windillion-Account':window.W20?.token()||''}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(timeout)});
+ const send=auth=>fetch('https://glidillion-api.lalithahettipathira.workers.dev/api/game',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth,...window.windillionDeepSeekHeaders046(),...(withAccount?{'X-Windillion-Account':window.W20?.token()||''}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(timeout)});
  const auth=await window.ensureGameSession();
  const response=await send(auth);
  if(response.status!==401)return response;
@@ -80,17 +104,22 @@ window.W19=(()=>{
 fetch('https://glidillion-api.lalithahettipathira.workers.dev/features',{cache:'no-store'}).then(r=>r.json()).then(x=>{if(x.topicsEnabled===true)document.documentElement.classList.add('topics195')}).catch(()=>{});
 
 window.judgeRound196=async(category,entries,lang)=>{
- const answers=entries.map(e=>e.answer).filter(Boolean);
+ const answered=entries.filter(e=>e.answer);const answers=answered.map(e=>e.answer),proofs=answered.map(e=>e.checkProof||null);
  let results=[];
  if(answers.length){
-  const r=await windillionGameFetch033({action:'rarity197',category,answers,lang},70000);
+  const r=await windillionGameFetch033({action:'rarity197',category,answers,proofs,lang},70000);
   const data=await r.json();
   if(!r.ok)throw Error(data.error||'NVIDIA');
   results=data.results;
   if(!Array.isArray(results)||results.length!==answers.length||!results.every(v=>v&&typeof v.valid==='boolean'&&Number.isInteger(v.score)&&v.score<=100&&v.score>=0&&v.score%5===0))throw Error('Invalid batch')
  }
  let i=0;
- return entries.map(e=>e.answer?results[i++]:{valid:false,score:0,comment:e.reason==='skip'?'Übersprungen.':'Zeit abgelaufen.'})
+ function enrich(e){
+  const r=results[i++],v=e.answerProvider;
+  if(v?.provider)r.assessment={...r.assessment,validity_provider:v.provider,validity_model:v.model};
+  return r
+ }
+ return entries.map(e=>e.answer?enrich(e):{valid:false,score:0,comment:e.reason==='skip'?'Übersprungen.':'Zeit abgelaufen.'})
 };
 
 window.checkAnswer197=async(category,answer,lang)=>{

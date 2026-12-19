@@ -1,0 +1,15 @@
+{
+  "name": "windillion-multiplayer-relay-044",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": {
+    "bindings": [
+      { "name": "MP_ROOMS", "class_name": "WindillionRoom044" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["WindillionRoom044"] }
+  ]
+}
