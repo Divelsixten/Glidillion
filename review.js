@@ -14,13 +14,24 @@ window.v17ExportLast=()=>{const r=window.lastV17Review;if(!r){alert(window.gameL
  .windillion-export-all{display:block;margin:16px 0;padding:10px 14px;font: bold 13px ui-monospace,monospace;cursor:pointer}
  `;
  document.head.append(css);
- window.windillionNotice=(name,delta)=>{
+ window.windillionNotice=(name,delta,detail={})=>{
+  if(!Number.isFinite(delta)||delta===0)return;
   let stack=document.querySelector('.windillion-notices');
   if(!stack){stack=document.createElement('div');stack.className='windillion-notices';stack.setAttribute('aria-live','polite');document.body.append(stack)}
   const el=document.createElement('div');el.className='windillion-notice';el.setAttribute('role','status');
   el.style.setProperty('--edge',delta>0?'#50f5b0':'#ff4055');
-  el.textContent=name+' · '+(delta>0?'+':'')+delta+(window.gameLanguage?.()==='en'?' points':' Punkte');
-  stack.append(el);setTimeout(()=>{el.classList.add('leaving');setTimeout(()=>{el.remove();if(!stack.children.length)stack.remove()},260)},5500)
+  const en=window.gameLanguage?.()==='en';
+  const title=document.createElement('div');title.textContent=name+' · '+(delta>0?'+':'')+delta+(en?' points':' Punkte');el.append(title);
+  if(detail.number||detail.category){
+   const line=document.createElement('div');line.style.cssText='font-size:11px;font-weight:normal;margin-top:5px;max-width:420px';
+   line.textContent=(detail.number?(en?'Question ':'Frage ')+detail.number+' · ':'')+(detail.category||'');el.append(line);
+  }
+  if(detail.answer){const line=document.createElement('div');line.style.cssText='font-size:11px;font-weight:normal;margin-top:3px';line.textContent=(en?'Answer: ':'Antwort: ')+detail.answer;el.append(line)}
+  if(typeof detail.reason==='string'&&detail.reason.trim()){
+   const line=document.createElement('div');line.style.cssText='font-size:11px;font-weight:normal;margin-top:4px;max-width:420px';
+   line.textContent=(en?'Reason: ':'Grund: ')+detail.reason.slice(0,240);el.append(line);
+  }
+  stack.append(el);setTimeout(()=>{el.classList.add('leaving');setTimeout(()=>{el.remove();if(!stack.children.length)stack.remove()},260)},detail.reason?10000:5500)
  };
  window.windillionExportAll=async(players)=>{
   const lang=window.gameLanguage?.()==='en'?'en':'de';

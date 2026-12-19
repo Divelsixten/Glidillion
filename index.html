@@ -188,7 +188,7 @@ const seenAudit047=new Set();
 function notices047(s){
  for(const n of s.auditNotices||[]){
   if(seenAudit047.has(n.id))continue;seenAudit047.add(n.id);
-  window.windillionNotice?.(n.name,n.delta);
+  window.windillionNotice?.(n.name,n.delta,n);
  }
 }
 function render(s){notices047(s);window.W20?.question(s.category);if(s.category?.id&&s.category.id!==current?.category?.id)window.W20?.seen(s.category);const prev=current;if(!prev||prev.game!==s.game||prev.name!==s.name){coat195={};Special042.reset(s.game);}current=s;window.windillionShowProvider046?.(s.answerProvider,s.result);V16env.roleSet(s.host,s.environment);if(s.language&&!s.host)window.setGameLanguage(s.language);if(s.phase!=='lobby'&&s.biome)activeBiome=BIOMES.find(b=>b.id===s.biome)||activeBiome;$('net').hidden=true;clockAt=performance.now();clockMs=s.remaining*1000;

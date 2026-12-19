@@ -24,7 +24,7 @@ async function auditResult047(p,r){
   if(v.valid)r.answer=answer;
   r.altitude_delta=delta(score);
   p.total=alt(p);
-  const notice={id:crypto.randomUUID(),name:p.name,delta:change};
+  const notice={id:crypto.randomUUID(),name:p.name,delta:change,number:p.results.indexOf(r)+1,category:r.category,answer:r.corrected_answer||answer,reason:v.reason};
   game.auditNotices=[...(game.auditNotices||[]),notice].slice(-40);touch()
  }catch{}finally{auditing047.delete(r)}
 }

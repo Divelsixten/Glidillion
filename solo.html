@@ -285,7 +285,7 @@ function reveal196(){
 async function evaluatePending(){if(players.length>1){if(phase==='eval-error')return gradeLocal196();return validateLocal197()}if(!pending||!['answering','eval-error'].includes(phase))return;const token=generation,current=pending;phase='evaluating';lockRound();$('feedback').hidden=false;$('checking').hidden=false;$('evaluation-error').hidden=true;$('result').hidden=true;try{const raw=await complete(EVALUATE_PROMPT,current,0.15);const data=parseEvaluation(raw);if(token!==generation||phase!=='evaluating')return;if(reviewAttempts.length<20)reviewAttempts.push({answer:current.answer,valid:data.valid,score:data.score,assessment:data.assessment,comment:data.comment});const proposal=spellingProposal(raw);if(proposal&&proposal.answer!==current.answer){spellingPending={answer:proposal.answer,data:parseEvaluation(proposal.result)};pending=null;$('feedback').hidden=true;$('checking').hidden=true;$('answer').value=proposal.answer;spellingUI(proposal.answer);resumeTimer();return;}if(data.valid){finishRound(data,current.answer);return;}attempts++;pending=null;$('feedback').hidden=true;$('checking').hidden=true;$('answer').value='';$('attempt-note').textContent='Nicht richtig – versuch es nochmals!';shake();resumeTimer();}catch(e){if(token!==generation||phase!=='evaluating')return;phase='eval-error';$('checking').hidden=true;$('evaluation-error').hidden=false;$('evaluation-message').textContent=errorText(e);$('retry-eval').focus();}}
 function rarity(s){return s===100?'1 IN A WINDILLION':s===95?'Extrem obskur':s>=80?'Starker Aufwind':s>=60?'Ungewöhnlich':s>=40?'Weniger naheliegend':s>=20?'Bekannt':'Offensichtlich';}
 
-function auditNotice047(name,delta){window.windillionNotice?.(name,delta)}
+function auditNotice047(name,delta,entry,number,reason){window.windillionNotice?.(name,delta,{number,reason,category:entry.category,answer:entry.corrected_answer||entry.answer||entry.review_attempts?.at(-1)?.answer||''})}
 async function auditEntry047(p,entry,session){
  const answer=entry.valid?entry.answer:entry.reason==='timeout'?(entry.review_attempts||[]).at(-1)?.answer:null;
  if(!answer||entry.reason==='api-error')return;
@@ -300,7 +300,7 @@ async function auditEntry047(p,entry,session){
   }
   if(session!==generation||!p.results.includes(entry)||entry.auditDone)return;
   const delta=score-entry.score;entry.auditDone=true;entry.valid=result.valid;entry.score=score;
-  p.total=diveFor(p);auditNotice047(p.name,delta);
+  p.total=diveFor(p);if(delta) auditNotice047(p.name,delta,entry,p.results.indexOf(entry)+1,result.reason);
   if(phase==='finish')finishGame();else updateHud();
  }catch{}
 }
